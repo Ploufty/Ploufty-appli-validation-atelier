@@ -119,6 +119,7 @@ fun TeacherFrame(settings: Settings?, tab: TeacherTab?, vm: AppViewModel, scroll
             ) {
                 CameraBanner()
                 BackupReminder(vm)
+                RetentionReminder(vm)
                 content()
             }
         } else {
@@ -301,7 +302,7 @@ fun EditStudentScreen(student: Student?, traces: List<Trace>, vm: AppViewModel) 
                     importer.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 })
             }
-            Hint("La photo est recadrée en carré et rangée dans Foteli, jamais dans la galerie. Elle est incluse dans la sauvegarde chiffrée.")
+            Hint("Facultatif : privilégiez un avatar, un visage est une donnée plus sensible. La photo est recadrée, rangée dans Foteli (jamais dans la galerie) et incluse dans la sauvegarde chiffrée.")
         }
         if (look == StudentLook.ROBOT) {
             Text("Choisir un avatar (ceux déjà donnés sont grisés)", color = Navy, fontWeight = FontWeight.Bold)
@@ -398,6 +399,7 @@ fun SettingsTab(settings: Settings?, students: List<Student>, workshopCount: Int
 
     Heading("Réglages")
     BackupPanel(vm)
+    PrivacyPanel(vm)
     ClassModePanel(vm)
     RobotsPanel(students, vm)
     WhitePanel {

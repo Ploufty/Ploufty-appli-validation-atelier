@@ -434,6 +434,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Vue choisie dans l'onglet Photos, gardée pendant la séance. */
     var photosView by mutableStateOf(PhotosView.BOARD)
 
+    /** Limitation de la conservation (RGPD art. 5.1.e) : efface les photos prises avant [before]. */
+    fun deleteTracesBefore(before: Long) {
+        viewModelScope.launch {
+            val files = dao.traceFilesBefore(before)
+            dao.deleteTracesBefore(before)
+            withContext(Dispatchers.IO) { photos.deletePhotos(files) }
+        }
+    }
+
     /** Tri par l'enseignant (B7) : la photo est effacée de la tablette. */
     fun deleteTrace(trace: Trace, back: Screen) {
         viewModelScope.launch {

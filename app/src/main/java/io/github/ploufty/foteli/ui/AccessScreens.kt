@@ -3,6 +3,9 @@ package io.github.ploufty.foteli.ui
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -223,7 +226,12 @@ fun WelcomeScreen(vm: AppViewModel) = AdultScreen {
     Title("Bienvenue dans Foteli")
     Body("Les photos et les données restent sur cette tablette. Rien n’est envoyé sur Internet.")
     PrimaryButton("Créer ma classe", { vm.go(Screen.ChoosePin(reset = false)) })
-    SecondaryButton("Restaurer une sauvegarde", { open.launch(arrayOf("*/*")) })
+    // Sur fond sombre : texte et contour clairs (contraste AA).
+    OutlinedButton(
+        onClick = { open.launch(arrayOf("*/*")) },
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+        border = BorderStroke(1.dp, OnBar),
+    ) { Text("Restaurer une sauvegarde", fontSize = 16.sp) }
 }
 
 @Composable

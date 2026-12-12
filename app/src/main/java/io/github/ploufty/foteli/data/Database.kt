@@ -176,6 +176,12 @@ interface FoteliDao {
 
     @Query("DELETE FROM traces")
     suspend fun deleteAllTraces()
+
+    @Query("SELECT file FROM traces WHERE takenAt < :before")
+    suspend fun traceFilesBefore(before: Long): List<String>
+
+    @Query("DELETE FROM traces WHERE takenAt < :before")
+    suspend fun deleteTracesBefore(before: Long)
 }
 
 /** 0.2 → 0.3 : ajout des ateliers et du mode libre, sans toucher à la classe existante. */
