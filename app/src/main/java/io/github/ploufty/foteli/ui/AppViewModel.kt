@@ -11,6 +11,8 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.ploufty.foteli.data.FoteliDatabase
+import io.github.ploufty.foteli.data.ImageKeys
+import io.github.ploufty.foteli.data.PhotoQuality
 import io.github.ploufty.foteli.data.PhotoStore
 import io.github.ploufty.foteli.data.Referentiel
 import io.github.ploufty.foteli.data.Settings
@@ -56,8 +58,8 @@ sealed interface Screen {
     data class ChooseWorkshop(val studentId: Long) : Screen
     /** Appareil photo pour l'atelier choisi (workshopId = null : photo libre, rangée dans Souvenirs). */
     data class Camera(val studentId: Long, val workshopId: Long?) : Screen
-    /** Photo prise, pas encore validée : ✅ l'enregistre, ↻ l'efface. */
-    data class Review(val studentId: Long, val workshopId: Long?, val file: String) : Screen
+    /** Photo prise, pas encore validée : ✅ l'enregistre, ↻ l'efface. [issue] : photo sombre ou floue, ↻ mis en avant. */
+    data class Review(val studentId: Long, val workshopId: Long?, val file: String, val issue: PhotoQuality.Issue? = null) : Screen
     /** Coche de réussite, puis retour à l'accueil. */
     data class Bravo(val studentId: Long) : Screen
 
@@ -392,13 +394,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // ---------- Photos des enfants ----------
 
     /** La photo est prise : l'enfant la regarde avant de la valider. */
-    fun photoTaken(from: Screen.Camera, file: File) {
+    fun photoTaken(from: Screen.Camera, file: File, issue: PhotoQuality.Issue?) {
         if (screen != from) {
             // L'enfant est déjà reparti (retour, inactivité) : la photo n'est pas gardée.
             file.delete()
             return
         }
-        go(Screen.Review(from.studentId, from.workshopId, file.path))
+        go(Screen.Review(from.studentId, from.workshopId, file.path, issue))
     }
 
     fun retake(review: Screen.Review) {
@@ -736,11 +738,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         Screen.EditWorkshop(null)
                     }
                     "choose" -> Screen.ChooseWorkshop(firstStudent)
-                    "camera" -> Screen.Camera(firstStudent, ws.first().id)
-                    "review" -> {
+                    "camera" -> {
+                        // Photo du modèle pour montrer le repère de cadrage.
+                        val w = ws.first()
+                        if (!ImageKeys.isPhoto(w.image)) {
+                            val model = photos.newPending()
+                            withContext(Dispatchers.IO) { drawDemoPhoto(model, 3) }
+                            dao.updateWorkshop(w.copy(image = photos.keepImage(ImageKeys.PENDING + model.name)))
+                        }
+                        Screen.Camera(firstStudent, w.id)
+                    }
+                    "review", "review-blurry" -> {
                         val file = photos.newPending()
                         withContext(Dispatchers.IO) { drawDemoPhoto(file, 1) }
-                        Screen.Review(firstStudent, ws.first().id, file.path)
+                        Screen.Review(firstStudent, ws.first().id, file.path, if (target == "review-blurry") PhotoQuality.Issue.BLURRY else null)
                     }
                     "bravo" -> Screen.Bravo(firstStudent)
                     "photos" -> Screen.Teacher(TeacherTab.PHOTOS)

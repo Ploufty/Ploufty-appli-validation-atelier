@@ -151,6 +151,7 @@ jobs:
             ![L'enfant choisit son atelier](https://github.com/${{ github.repository }}/releases/download/v${{ env.VERSION }}/capture-9-enfant-choisit.png)
             ![Appareil photo de l'enfant](https://github.com/${{ github.repository }}/releases/download/v${{ env.VERSION }}/capture-10-appareil-photo.png)
             ![L'enfant garde ou reprend sa photo](https://github.com/${{ github.repository }}/releases/download/v${{ env.VERSION }}/capture-11-garder-ou-reprendre.png)
+            ![Photo floue : reprendre est mis en avant](https://github.com/${{ github.repository }}/releases/download/v${{ env.VERSION }}/capture-11b-photo-floue.png)
             ![Bravo](https://github.com/${{ github.repository }}/releases/download/v${{ env.VERSION }}/capture-12-bravo.png)
 
             **Empreintes (pour vérifier l'APK)**
@@ -246,6 +247,9 @@ jobs:
             adb shell am start -W -S -n io.github.ploufty.foteli/.MainActivity --ez demo true --es screen review
             sleep 6
             adb exec-out screencap -p > capture-11-garder-ou-reprendre.png
+            adb shell am start -W -S -n io.github.ploufty.foteli/.MainActivity --ez demo true --es screen review-blurry
+            sleep 6
+            adb exec-out screencap -p > capture-11b-photo-floue.png
             adb shell am start -W -S -n io.github.ploufty.foteli/.MainActivity --ez demo true --es screen bravo
             sleep 1
             adb exec-out screencap -p > capture-12-bravo.png

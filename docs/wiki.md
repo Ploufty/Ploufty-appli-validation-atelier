@@ -60,8 +60,8 @@ Prise en main pas à pas. Pour l'aide courte affichée dans l'appli (bouton « ?
 ## 5. La séance avec les enfants
 1. L'enfant touche **son avatar**.
 2. Il touche **la carte de son atelier**.
-3. Il prend la photo avec l'un des **deux gros déclencheurs**.
-4. Il regarde sa photo : **✅** pour la garder, **↻** pour la refaire.
+3. Il prend la photo avec l'un des **deux gros déclencheurs**. Si l'atelier a une **photo du modèle**, elle apparaît en transparence sur l'écran : l'enfant cadre sa réalisation de la même façon.
+4. Il regarde sa photo : **✅** pour la garder, **↻** pour la refaire. Si la photo est **trop sombre** (lune) ou **floue**, un pictogramme jaune s'affiche et **↻** grossit doucement ; l'enfant peut quand même la garder.
 5. Une grande coche verte s'affiche, puis l'appli revient à l'accueil.
 - **Mode libre** (Réglages) : une carte violette « Photo libre » ; les photos vont dans **Souvenirs**.
 - **La lune qui dort** : aucun atelier actif et mode libre coupé, ou appareil photo non autorisé.

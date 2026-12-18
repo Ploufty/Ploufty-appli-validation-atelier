@@ -27,6 +27,8 @@ Ce guide est aussi affiché dans l'appli : bouton « ? » de l'espace enseignant
 - « 🔒 Mode classe » : la tablette reste sur Foteli (Accueil, Applis récentes et volet bloqués). La première fois, suivez les 3 étapes affichées dans Réglages.
 - « Mode élève » : retour à l'accueil des enfants.
 - L'enfant touche son avatar, son atelier, prend la photo, puis ✅ pour la garder ou ↻ pour la refaire.
+- Avec une photo du modèle, celle-ci apparaît en transparence sur l'appareil photo : l'enfant cadre pareil.
+- Photo trop sombre ou floue : un pictogramme jaune s'affiche et ↻ grossit. L'enfant peut quand même la garder.
 - Après 1 minute sans toucher, l'appli revient à l'accueil et la photo non gardée est effacée.
 - La lune qui dort : aucun atelier actif et mode libre coupé, ou appareil photo non autorisé.
 - Mode libre (Réglages) : une carte violette « Photo libre », rangée dans Souvenirs.
