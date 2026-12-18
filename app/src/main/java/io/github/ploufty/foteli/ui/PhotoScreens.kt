@@ -3,6 +3,11 @@ package io.github.ploufty.foteli.ui
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -49,6 +54,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import android.view.Surface
+import io.github.ploufty.foteli.data.PhotoQuality
+import io.github.ploufty.foteli.data.PhotoStore
 import io.github.ploufty.foteli.data.Student
 import io.github.ploufty.foteli.data.Workshop
 import java.io.File
@@ -58,6 +65,9 @@ private val CheckGreen = Green
 
 /** Délai avant que ✅ et ↻ répondent : un double appui sur le déclencheur ne valide pas la photo par erreur. */
 private const val REVIEW_GUARD_MS = 700L
+
+/** Opacité de la photo du modèle sur l'aperçu (réglage : assez visible pour cadrer, assez léger pour voir la scène). */
+private const val MODEL_GHOST_ALPHA = 0.3f
 
 // ---------- Espace élève ----------
 
@@ -85,9 +95,9 @@ fun ChildCameraScreen(
         if (!busy) {
             busy = true
             val file = vm.photos.newPending()
-            takePhoto(context, capture, view.display?.rotation ?: Surface.ROTATION_90, file) { ok ->
+            takePhoto(context, capture, view.display?.rotation ?: Surface.ROTATION_90, file) { ok, issue ->
                 busy = false
-                if (ok) vm.photoTaken(state, file) else file.delete()
+                if (ok) vm.photoTaken(state, file, issue) else file.delete()
             }
         }
     }
@@ -100,6 +110,12 @@ fun ChildCameraScreen(
         val shutter = min(150.dp, maxHeight * 0.3f)
         if (ready) {
             CameraPreview(front, capture, Modifier.fillMaxSize()) { unavailable = true }
+            // Repère de cadrage : la photo du modèle, en transparence, montre comment cadrer.
+            // Pas avec la caméra avant : l'aperçu est en miroir, le modèle ne le serait pas.
+            val model = workshop?.takeIf { !front }?.let { PhotoStore(context.filesDir).imageFile(it.image) }
+            if (model != null) {
+                PhotoImage(model, Modifier.fillMaxSize().alpha(MODEL_GHOST_ALPHA), contentScale = ContentScale.Crop)
+            }
         } else {
             NoCameraIcon(Modifier.align(Alignment.Center).size(min(260.dp, maxHeight * 0.45f)))
         }
@@ -136,7 +152,13 @@ fun ReviewScreen(state: Screen.Review, student: Student?, workshop: Workshop?, v
             contentScale = ContentScale.Fit,
         )
         ChildTopBar(student, workshop, state.workshopId == null) { vm.retake(state) }
-        RoundAction(button, Yellow, ready, "Reprendre la photo", Modifier.align(Alignment.CenterStart).padding(start = 28.dp), { vm.retake(state) }) {
+        // Photo sombre ou floue : un pictogramme en haut et ↻ qui grossit doucement. ✅ reste possible.
+        val pulse = if (state.issue != null) {
+            val t = rememberInfiniteTransition(label = "reprendre")
+            t.animateFloat(1f, 1.12f, infiniteRepeatable(tween(650), RepeatMode.Reverse), label = "pulse").value
+        } else 1f
+        state.issue?.let { IssueBadge(it, Modifier.align(Alignment.TopCenter).padding(top = 24.dp).size(96.dp)) }
+        RoundAction(button, Yellow, ready, "Reprendre la photo", Modifier.align(Alignment.CenterStart).padding(start = 28.dp).scale(pulse), { vm.retake(state) }) {
             RetakeIcon(Navy, Modifier.fillMaxSize(0.55f))
         }
         RoundAction(button, CheckGreen, ready, "Garder la photo", Modifier.align(Alignment.CenterEnd).padding(end = 28.dp), { vm.validate(state) }) {
@@ -274,6 +296,31 @@ private fun RetakeIcon(color: Color, modifier: Modifier) {
     }
 }
 
+/** Pictogramme sans texte : lune (photo sombre) ou rond flou (photo floue). */
+@Composable
+private fun IssueBadge(issue: PhotoQuality.Issue, modifier: Modifier) {
+    val label = if (issue == PhotoQuality.Issue.DARK) "Photo trop sombre" else "Photo floue"
+    Canvas(
+        modifier
+            .clip(CircleShape)
+            .background(Yellow)
+            .semantics { contentDescription = label },
+    ) {
+        val w = size.width
+        val c = Offset(w / 2, w / 2)
+        if (issue == PhotoQuality.Issue.DARK) {
+            // Croissant de lune.
+            drawCircle(Navy, w * 0.3f, c)
+            drawCircle(Yellow, w * 0.26f, Offset(w * 0.62f, w * 0.4f))
+        } else {
+            // Cercles décalés : l'image « bouge ».
+            drawCircle(Navy.copy(alpha = 0.35f), w * 0.24f, Offset(w * 0.42f, w / 2))
+            drawCircle(Navy.copy(alpha = 0.35f), w * 0.24f, Offset(w * 0.58f, w / 2))
+            drawCircle(Navy.copy(alpha = 0.5f), w * 0.24f, c)
+        }
+    }
+}
+
 /** Pas d'appareil photo (non autorisé ou absent) : l'enseignant voit l'explication dans son espace. */
 @Composable
 private fun NoCameraIcon(modifier: Modifier) {
@@ -334,7 +381,7 @@ fun TeacherCameraOverlay(request: TeacherCameraRequest, cameraAllowed: Boolean, 
                     if (!busy) {
                         busy = true
                         val file = vm.photos.newPending()
-                        takePhoto(context, capture, view.display?.rotation ?: Surface.ROTATION_90, file) { ok ->
+                        takePhoto(context, capture, view.display?.rotation ?: Surface.ROTATION_90, file) { ok, _ ->
                             busy = false
                             if (ok) taken = file else file.delete()
                         }

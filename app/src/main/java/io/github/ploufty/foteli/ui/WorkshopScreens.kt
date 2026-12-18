@@ -41,7 +41,9 @@ private fun domainsOf(w: Workshop): List<String> = w.competencies.map { it.subst
 // ---------- Liste des ateliers ----------
 
 @Composable
-fun WorkshopsTab(workshops: List<Workshop>, traces: List<Trace>, freeMode: Boolean, vm: AppViewModel) {
+fun WorkshopsTab(all: List<Workshop>, templates: List<Workshop>, traces: List<Trace>, freeMode: Boolean, vm: AppViewModel) {
+    val workshops = all.filter { !it.archived }
+    val archived = all.filter { it.archived }
     val activeCount = workshops.count { it.active }
     val cards = activeCount + if (freeMode) 1 else 0
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -70,6 +72,63 @@ fun WorkshopsTab(workshops: List<Workshop>, traces: List<Trace>, freeMode: Boole
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             row.forEach { w -> WorkshopAdminCard(w, traces.count { it.workshopId == w.id }, vm, Modifier.weight(1f)) }
             repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+    TemplatesPanel(templates, vm)
+    ArchivedPanel(archived, traces, vm)
+}
+
+/** Modèles d'ateliers : à garder d'une année sur l'autre, pour recréer un atelier en un toucher. */
+@Composable
+private fun TemplatesPanel(templates: List<Workshop>, vm: AppViewModel) {
+    var confirm by remember { mutableStateOf<Long?>(null) }
+    WhitePanel {
+        Text("Mes modèles d’ateliers (${templates.size})", color = Navy, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        if (templates.isEmpty()) Hint("« Garder comme modèle » sur un atelier en garde une copie ici, pour le recréer plus tard (l’an prochain, une autre classe).")
+        templates.forEach { t ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                WorkshopArt(t.image, Modifier.size(width = 72.dp, height = 54.dp).clip(RoundedCornerShape(8.dp)))
+                Column(Modifier.weight(1f)) {
+                    Text(t.title, color = Navy, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1)
+                    Hint("${t.competencies.size} compétence${if (t.competencies.size > 1) "s" else ""}")
+                }
+                if (confirm == t.id) {
+                    DangerButton("Supprimer le modèle", {
+                        vm.deleteTemplate(t.id)
+                        confirm = null
+                    }, enabled = true)
+                    SecondaryButton("Annuler", { confirm = null })
+                } else {
+                    PrimaryButton("Créer l’atelier", { vm.createFromTemplate(t.id) })
+                    SecondaryButton("Supprimer", { confirm = t.id })
+                }
+            }
+        }
+    }
+}
+
+/** Ateliers terminés : cachés aux enfants et de la liste, leurs photos restent dans le suivi. */
+@Composable
+private fun ArchivedPanel(archived: List<Workshop>, traces: List<Trace>, vm: AppViewModel) {
+    if (archived.isEmpty()) return
+    var open by remember { mutableStateOf(false) }
+    WhitePanel {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Ateliers archivés (${archived.size})", color = Navy, fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.weight(1f))
+            SecondaryButton(if (open) "Masquer" else "Afficher", { open = !open })
+        }
+        if (open) {
+            archived.forEach { w ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    WorkshopArt(w.image, Modifier.size(width = 72.dp, height = 54.dp).clip(RoundedCornerShape(8.dp)).alpha(0.6f))
+                    Column(Modifier.weight(1f)) {
+                        Text(w.title, color = Navy, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1)
+                        Hint(photos(traces.count { it.workshopId == w.id }))
+                    }
+                    SecondaryButton("Désarchiver", { vm.setWorkshopArchived(w.id, false) })
+                    SecondaryButton("Modifier", { vm.go(Screen.EditWorkshop(w.id)) })
+                }
+            }
         }
     }
 }
@@ -101,6 +160,10 @@ private fun WorkshopAdminCard(w: Workshop, photoCount: Int, vm: AppViewModel, mo
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SecondaryButton("Modifier", { vm.go(Screen.EditWorkshop(w.id)) })
                 SecondaryButton("Dupliquer", { vm.duplicateWorkshop(w.id) })
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SecondaryButton("Archiver", { vm.setWorkshopArchived(w.id, true) })
+                SecondaryButton("Garder comme modèle", { vm.saveAsTemplate(w.id) })
             }
         }
     }

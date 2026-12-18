@@ -11,6 +11,9 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.ploufty.foteli.data.FoteliDatabase
+import io.github.ploufty.foteli.data.ImageKeys
+import io.github.ploufty.foteli.data.PhotoQuality
+import io.github.ploufty.foteli.data.Periods
 import io.github.ploufty.foteli.data.PhotoStore
 import io.github.ploufty.foteli.data.Referentiel
 import io.github.ploufty.foteli.data.Settings
@@ -56,8 +59,8 @@ sealed interface Screen {
     data class ChooseWorkshop(val studentId: Long) : Screen
     /** Appareil photo pour l'atelier choisi (workshopId = null : photo libre, rangée dans Souvenirs). */
     data class Camera(val studentId: Long, val workshopId: Long?) : Screen
-    /** Photo prise, pas encore validée : ✅ l'enregistre, ↻ l'efface. */
-    data class Review(val studentId: Long, val workshopId: Long?, val file: String) : Screen
+    /** Photo prise, pas encore validée : ✅ l'enregistre, ↻ l'efface. [issue] : photo sombre ou floue, ↻ mis en avant. */
+    data class Review(val studentId: Long, val workshopId: Long?, val file: String, val issue: PhotoQuality.Issue? = null) : Screen
     /** Coche de réussite, puis retour à l'accueil. */
     data class Bravo(val studentId: Long) : Screen
 
@@ -112,8 +115,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             .map { list -> list.sortedWith(compareBy(collator) { it.firstName }) }
             .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    /** Ateliers (archivés compris), sans les modèles. */
     val workshops: StateFlow<List<Workshop>> =
         dao.workshops().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Modèles d'ateliers : jamais montrés aux enfants. */
+    val templates: StateFlow<List<Workshop>> =
+        dao.templates().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val traces: StateFlow<List<Trace>> =
         dao.traces().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -392,13 +400,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // ---------- Photos des enfants ----------
 
     /** La photo est prise : l'enfant la regarde avant de la valider. */
-    fun photoTaken(from: Screen.Camera, file: File) {
+    fun photoTaken(from: Screen.Camera, file: File, issue: PhotoQuality.Issue?) {
         if (screen != from) {
             // L'enfant est déjà reparti (retour, inactivité) : la photo n'est pas gardée.
             file.delete()
             return
         }
-        go(Screen.Review(from.studentId, from.workshopId, file.path))
+        go(Screen.Review(from.studentId, from.workshopId, file.path, issue))
     }
 
     fun retake(review: Screen.Review) {
@@ -415,7 +423,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 if (name != null) {
                     val workshop = workshops.value.firstOrNull { it.id == review.workshopId }
                     dao.insertTrace(
-                        Trace(studentId = review.studentId, workshopId = workshop?.id, file = name, competencies = workshop?.competencies.orEmpty()),
+                        Trace(
+                            studentId = review.studentId,
+                            workshopId = workshop?.id,
+                            file = name,
+                            competencies = workshop?.competencies.orEmpty(),
+                            period = Periods.current(settings.value?.period ?: 0),
+                        ),
                     )
                     go(Screen.Bravo(review.studentId))
                 } else {
@@ -433,6 +447,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Vue choisie dans l'onglet Photos, gardée pendant la séance. */
     var photosView by mutableStateOf(PhotosView.BOARD)
+
+    /** Filtre de période de l'onglet Photos : 0 = toutes. */
+    var photosPeriod by mutableStateOf(0)
+
+    fun inPhotosPeriod(trace: Trace) = photosPeriod == 0 || trace.period == photosPeriod
 
     /** Limitation de la conservation (RGPD art. 5.1.e) : efface les photos prises avant [before]. */
     fun deleteTracesBefore(before: Long) {
@@ -608,6 +627,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** 0 = période automatique (d'après la date), 1 à 5 = période choisie. */
+    fun setPeriod(period: Int) {
+        viewModelScope.launch {
+            val current = dao.settingsNow() ?: return@launch
+            dao.saveSettings(current.copy(period = period))
+        }
+    }
+
     fun setFreeMode(enabled: Boolean) {
         viewModelScope.launch {
             val current = dao.settingsNow() ?: return@launch
@@ -644,7 +671,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val finalImage = withContext(Dispatchers.IO) { photos.keepImage(image) }
             if (existing != null) {
                 dao.updateWorkshop(
-                    existing.copy(title = name, image = finalImage, competencies = competencies, frontCamera = frontCamera, active = existing.active || activate),
+                    existing.copy(
+                        title = name,
+                        image = finalImage,
+                        competencies = competencies,
+                        frontCamera = frontCamera,
+                        active = existing.active || activate,
+                        // « Enregistrer et activer » sur un atelier archivé le ressort des archives.
+                        archived = existing.archived && !activate,
+                    ),
                 )
                 if (existing.image != finalImage) withContext(Dispatchers.IO) { photos.deleteImage(existing.image) }
             } else {
@@ -671,6 +706,43 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 source.copy(id = 0, title = "${source.title} (copie)", image = image, active = false, createdAt = System.currentTimeMillis()),
             )
             go(Screen.EditWorkshop(newId))
+        }
+    }
+
+    /** Atelier terminé : rangé à part et désactivé ; ses photos restent dans le suivi. */
+    fun setWorkshopArchived(id: Long, archived: Boolean) {
+        viewModelScope.launch { dao.setWorkshopArchived(id, archived) }
+    }
+
+    /** Garde une copie de l'atelier comme modèle (avec sa propre photo du modèle). */
+    fun saveAsTemplate(id: Long) {
+        val source = workshops.value.firstOrNull { it.id == id } ?: return
+        viewModelScope.launch {
+            val image = withContext(Dispatchers.IO) { photos.copyImage(source.image) }
+            dao.insertWorkshop(
+                source.copy(id = 0, image = image, active = false, archived = false, template = true, createdAt = System.currentTimeMillis()),
+            )
+        }
+    }
+
+    /** Nouvel atelier inactif à partir d'un modèle, ouvert aussitôt pour le modifier. */
+    fun createFromTemplate(id: Long) {
+        val source = templates.value.firstOrNull { it.id == id } ?: return
+        viewModelScope.launch {
+            val image = withContext(Dispatchers.IO) { photos.copyImage(source.image) }
+            val newId = dao.insertWorkshop(
+                source.copy(id = 0, image = image, active = false, archived = false, template = false, createdAt = System.currentTimeMillis()),
+            )
+            go(Screen.EditWorkshop(newId))
+        }
+    }
+
+    /** Un modèle n'a aucune photo d'élève : seule sa photo du modèle est effacée. */
+    fun deleteTemplate(id: Long) {
+        val template = templates.value.firstOrNull { it.id == id } ?: return
+        viewModelScope.launch {
+            dao.deleteWorkshop(id)
+            withContext(Dispatchers.IO) { photos.deleteImage(template.image) }
         }
     }
 
@@ -710,6 +782,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     Workshop(title = "Construction Kapla", image = "kapla", competencies = listOf("MAT-FOR-MS-03", "TES-ESP-GS-01"), active = true),
                     Workshop(title = "Collier de perles", image = "perles", competencies = listOf("MAT-MOT-MS-04"), active = true),
                     Workshop(title = "Spirales", image = "graphisme", competencies = listOf("ART-GRA-MS-02"), active = false),
+                    Workshop(title = "Puzzle 6 pièces", image = "puzzle", competencies = listOf("MAT-FOR-MS-04"), archived = true),
+                    Workshop(title = "Peinture libre", image = "peinture", competencies = listOf("ART-GRA-MS-02"), template = true),
                 ).forEach { dao.insertWorkshop(it) }
                 // Quelques photos factices (dessins) pour montrer les compteurs.
                 val kids = dao.studentsNow().sortedWith(compareBy(collator) { it.firstName })
@@ -719,7 +793,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     withContext(Dispatchers.IO) { drawDemoPhoto(file, i) }
                     val workshop = w?.let { ws[it] }
                     photos.keepPhoto(file)?.let { name ->
-                        dao.insertTrace(Trace(studentId = kids[k].id, workshopId = workshop?.id, file = name, competencies = workshop?.competencies.orEmpty()))
+                        dao.insertTrace(
+                            Trace(studentId = kids[k].id, workshopId = workshop?.id, file = name, competencies = workshop?.competencies.orEmpty(), period = Periods.current(0)),
+                        )
                     }
                 }
             }
@@ -736,11 +812,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         Screen.EditWorkshop(null)
                     }
                     "choose" -> Screen.ChooseWorkshop(firstStudent)
-                    "camera" -> Screen.Camera(firstStudent, ws.first().id)
-                    "review" -> {
+                    "camera" -> {
+                        // Photo du modèle pour montrer le repère de cadrage.
+                        val w = ws.first()
+                        if (!ImageKeys.isPhoto(w.image)) {
+                            val model = photos.newPending()
+                            withContext(Dispatchers.IO) { drawDemoPhoto(model, 3) }
+                            dao.updateWorkshop(w.copy(image = photos.keepImage(ImageKeys.PENDING + model.name)))
+                        }
+                        Screen.Camera(firstStudent, w.id)
+                    }
+                    "review", "review-blurry" -> {
                         val file = photos.newPending()
                         withContext(Dispatchers.IO) { drawDemoPhoto(file, 1) }
-                        Screen.Review(firstStudent, ws.first().id, file.path)
+                        Screen.Review(firstStudent, ws.first().id, file.path, if (target == "review-blurry") PhotoQuality.Issue.BLURRY else null)
                     }
                     "bravo" -> Screen.Bravo(firstStudent)
                     "photos" -> Screen.Teacher(TeacherTab.PHOTOS)
