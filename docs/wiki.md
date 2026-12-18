@@ -1,0 +1,101 @@
+# Wiki des fonctionnalités de Foteli
+
+Prise en main pas à pas. Pour l'aide courte affichée dans l'appli (bouton « ? »), voir [`guide-enseignant.md`](guide-enseignant.md).
+
+**Sommaire**
+1. [Installer et démarrer](#1-installer-et-démarrer)
+2. [Entrer et sortir de l'espace enseignant](#2-entrer-et-sortir-de-lespace-enseignant)
+3. [La classe : élèves et avatars](#3-la-classe--élèves-et-avatars)
+4. [Les ateliers](#4-les-ateliers)
+5. [La séance avec les enfants](#5-la-séance-avec-les-enfants)
+6. [Le mode classe](#6-le-mode-classe)
+7. [Les photos : suivi et tri](#7-les-photos--suivi-et-tri)
+8. [Sauvegarder et restaurer](#8-sauvegarder-et-restaurer)
+9. [Confidentialité et fin d'année](#9-confidentialité-et-fin-dannée)
+10. [Problèmes fréquents](#10-problèmes-fréquents)
+
+---
+
+## 1. Installer et démarrer
+- Télécharger l'APK depuis la tablette : https://github.com/Ploufty/Ploufty-appli-validation-atelier/releases/latest/download/foteli.apk (détails : [`installer-et-tester.md`](installer-et-tester.md)).
+- Premier lancement :
+  1. **« Créer ma classe »** ;
+  2. choisir un **code PIN** à 4 chiffres (les codes trop simples sont refusés) ;
+  3. noter le **code de secours** à 8 chiffres et le ranger hors de la classe ;
+  4. donner un **nom à la classe** ;
+  5. autoriser l'**appareil photo**.
+- Nouvelle tablette : choisir **« Restaurer une sauvegarde »** au lieu de « Créer ma classe » (voir § 8).
+
+## 2. Entrer et sortir de l'espace enseignant
+- **Entrer** : sur l'accueil des élèves, appui de 3 secondes dans le coin en haut à droite, puis le code PIN. Ce geste est expliqué une seule fois, au premier passage.
+- **Sortir** : bouton jaune **« Mode élève »**. Sans action, l'espace se referme seul après 5 minutes (désactivable dans Réglages).
+- **PIN oublié** : « Code oublié ? » sous le clavier, puis le code de secours, puis un nouveau PIN.
+
+## 3. La classe : élèves et avatars
+- **Ajouter toute la classe d'un coup** : Classe › « Ajouter plusieurs élèves », un prénom par ligne. Chaque élève reçoit un avatar différent.
+- **Représentation d'un élève** : touchez sa fiche, puis choisissez :
+  - **un avatar** (32 fournis, ceux déjà donnés sont grisés) ;
+  - **sa photo**, facultative : la prendre ou l'importer depuis la tablette. Privilégiez l'avatar, un visage est une donnée plus sensible ;
+  - **son prénom en grand**, pour les élèves qui le reconnaissent.
+- **Vos propres avatars** : Réglages › Avatars › « Ajouter des avatars ». Préparez des images PNG carrées, fond transparent. Un avatar non donné peut être retiré.
+- **Supprimer un élève** : en bas de sa fiche, zone rouge. Il faut retaper son prénom, et ses photos sont effacées avec lui.
+
+## 4. Les ateliers
+- **Créer** : Ateliers › « Nouvel atelier ». L'écran a 2 colonnes : l'atelier à gauche, les compétences à droite.
+  - **Titre** : « OK » sur le clavier le referme.
+  - **Compétences** :
+    - **🔍 Rechercher** : tapez un mot, même un mot de la classe (« kapla », « perles », « peinture ») ;
+    - **📚 Parcourir** : par domaine du programme ;
+    - **⭐ Déjà utilisées** : celles de vos autres ateliers.
+
+    Les puces PS, MS et GS filtrent les niveaux, et un toucher ajoute ou retire une compétence.
+  - **Image pour les enfants** : une illustration, ou mieux, **« Photographier le modèle »**.
+  - **Caméra des enfants** : arrière (production posée) ou avant (posture, mime).
+- **Enregistrer** : « Enregistrer et activer » (l'atelier apparaît tout de suite chez les enfants), ou « Sans activer » pour le préparer à l'avance.
+- **Au quotidien** : l'interrupteur de chaque carte active ou désactive l'atelier ; « Tout désactiver » en fin de séance ; « Dupliquer » pour une variante (Puzzle 6 → Puzzle 12).
+- **Plus de 6 cartes actives** : un avertissement s'affiche, parce que les cartes deviennent petites pour les enfants.
+
+## 5. La séance avec les enfants
+1. L'enfant touche **son avatar**.
+2. Il touche **la carte de son atelier**.
+3. Il prend la photo avec l'un des **deux gros déclencheurs**.
+4. Il regarde sa photo : **✅** pour la garder, **↻** pour la refaire.
+5. Une grande coche verte s'affiche, puis l'appli revient à l'accueil.
+- **Mode libre** (Réglages) : une carte violette « Photo libre » ; les photos vont dans **Souvenirs**.
+- **La lune qui dort** : aucun atelier actif et mode libre coupé, ou appareil photo non autorisé.
+- **Sécurité** : 1 minute sans toucher ramène à l'accueil, et une photo non gardée est effacée.
+
+## 6. Le mode classe
+- **Avant la première fois** :
+  1. mettre un code de verrouillage sur la tablette ;
+  2. activer « Épinglage d'application » et « Demander le code avant de retirer l'épinglage » (Paramètres › Sécurité ; le chemin varie selon la marque).
+- **Lancer** : « 🔒 Mode classe » dans la barre de l'espace enseignant, puis confirmer la fenêtre d'Android. Les boutons Accueil et Applis récentes sont bloqués.
+- **Quitter** : espace enseignant (geste caché + PIN), puis « 🔓 Quitter le mode classe ».
+- **Option** : écran toujours allumé pendant le mode classe (Réglages).
+
+## 7. Les photos : suivi et tri
+- **Suivi** : un tableau avec les élèves en lignes et les ateliers actifs en colonnes (✓ ou —). Le filtre « Seulement ceux qui ont un atelier à faire » réduit la liste.
+- **Par atelier** : « 5/12 élèves sont passés », avec les filtres « Pas encore passés » et « Déjà passés ».
+- **Par élève** : ses photos rangées par atelier, avec la date.
+- **Photo en grand** : élève, atelier, date et heure, compétences au moment de la photo. « Supprimer cette photo » se trouve dans la zone rouge.
+
+## 8. Sauvegarder et restaurer
+- **Première fois** : Réglages › Sauvegarde, choisir le **mot de passe de sauvegarde** (8 caractères minimum). Notez-le à côté du code de secours : sans lui, les sauvegardes sont illisibles.
+- **Sauvegarder** : « Sauvegarder ma classe », puis choisir l'emplacement (clé USB, dossier de la tablette). Le fichier `.foteli` est chiffré et ne s'ouvre que dans Foteli.
+- **Rappel** : un bandeau s'affiche après 14 jours sans sauvegarde. Foteli ne sauvegarde jamais tout seul.
+- **Restaurer** : Réglages › « Restaurer une sauvegarde », ou depuis l'écran de bienvenue d'une nouvelle tablette. Il faut le mot de passe, puis une confirmation, et tout est remplacé. Le PIN n'est jamais dans la sauvegarde.
+
+## 9. Confidentialité et fin d'année
+- **Réglages › Confidentialité** : ce qui est stocké, où, combien de temps, qui contacter.
+- **Photos de plus d'un an** : un rappel s'affiche, avec un bouton pour les effacer.
+- **Fin d'année** (juin à août) : un rappel propose de sauvegarder, puis de tout effacer (Réglages › zone rouge › « Tout effacer », taper EFFACER puis le PIN).
+- **Démarches RGPD** : voir [`rgpd/analyse-conformite.md`](rgpd/analyse-conformite.md).
+
+## 10. Problèmes fréquents
+| Problème | Solution |
+|---|---|
+| La mise à jour efface mes données | Tant que la clé de signature n'est pas dans GitHub, il faut désinstaller avant d'installer. Sauvegardez d'abord. |
+| L'appareil photo ne marche pas | Bandeau jaune de l'espace enseignant › « Autoriser l'appareil photo ». |
+| Un enfant est sorti de l'appli | Utiliser le mode classe (§ 6). |
+| Le mot de passe de sauvegarde est perdu | Les anciennes sauvegardes sont illisibles. Choisir un nouveau mot de passe (« Changer le mot de passe ») et refaire une sauvegarde. |
+| Le PIN et le code de secours sont perdus | Réinstaller Foteli, puis restaurer la dernière sauvegarde. |

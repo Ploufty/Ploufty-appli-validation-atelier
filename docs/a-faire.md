@@ -1,4 +1,16 @@
-# À faire plus tard
+# À faire
+
+## Plan de route décidé (décembre 2026)
+| Version | Contenu |
+|---|---|
+| 0.9 Fiabilité | Import de grandes images sans plantage ; restauration protégée contre les fichiers piégés ; outils GitHub figés par empreinte ; empreinte SHA-256 de l'APK publiée |
+| 0.10 Appareil photo de l'enfant | Repère de cadrage (photo du modèle) ; détection de photo floue ou sombre |
+| 0.11 Ateliers et périodes | Archiver un atelier ; modèles d'ateliers (enregistrer, créer depuis) ; périodes P1 à P5 |
+| 0.12 « Je raconte » | Option dans Réglages, gros bouton micro pour l'élève, 20 s de voix ; analyse RGPD à mettre à jour avant |
+| 0.13 Planches d'export | À définir d'abord : titre, compétences, cadrage, disposition ; sortie Imprimer / PDF |
+
+Mis de côté : file « À valider » (positionnement des compétences), consignes sonores, partage d'ateliers entre collègues ; ensuite : montée de Compose, edge-to-edge, mode sombre.
+
 
 Idées et améliorations gardées de côté. Aucune n'est dans la V0, sauf mention contraire.
 
