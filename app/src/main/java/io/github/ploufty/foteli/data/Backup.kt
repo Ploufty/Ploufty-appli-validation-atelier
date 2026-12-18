@@ -113,10 +113,12 @@ object Backup {
             JSONObject().put("id", it.id).put("titre", it.title).put("image", it.image)
                 .put("competences", JSONArray(it.competencies)).put("cameraAvant", it.frontCamera)
                 .put("actif", it.active).put("creation", it.createdAt)
+                .put("archive", it.archived).put("modele", it.template)
         }))
         put("traces", JSONArray(c.traces.map {
             JSONObject().put("id", it.id).put("eleve", it.studentId).put("atelier", it.workshopId ?: JSONObject.NULL)
                 .put("fichier", it.file).put("competences", JSONArray(it.competencies)).put("date", it.takenAt)
+                .put("periode", it.period)
         }))
     }
 
@@ -146,8 +148,10 @@ object Backup {
                     image = it.getString("image"),
                     competencies = strings(it.getJSONArray("competences")),
                     frontCamera = it.getBoolean("cameraAvant"),
-                    active = it.getBoolean("actif"),
+                    active = it.getBoolean("actif") && !it.optBoolean("archive") && !it.optBoolean("modele"),
                     createdAt = it.getLong("creation"),
+                    archived = it.optBoolean("archive"),
+                    template = it.optBoolean("modele"),
                 )
             },
             traces = objects(j.getJSONArray("traces")).map {
@@ -158,6 +162,8 @@ object Backup {
                     file = it.getString("fichier"),
                     competencies = strings(it.getJSONArray("competences")),
                     takenAt = it.getLong("date"),
+                    // Sauvegarde d'avant la 0.11 : période estimée d'après la date.
+                    period = it.optInt("periode").takeIf { p -> p in Periods.ALL } ?: Periods.of(it.getLong("date")),
                 )
             },
         )

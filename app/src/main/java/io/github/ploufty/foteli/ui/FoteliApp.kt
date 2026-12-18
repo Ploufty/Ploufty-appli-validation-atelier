@@ -43,6 +43,7 @@ fun FoteliApp(vm: AppViewModel) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val students by vm.students.collectAsStateWithLifecycle()
     val workshops by vm.workshops.collectAsStateWithLifecycle()
+    val templates by vm.templates.collectAsStateWithLifecycle()
     val traces by vm.traces.collectAsStateWithLifecycle()
     val freeMode = settings?.freeMode == true
 
@@ -120,7 +121,7 @@ fun FoteliApp(vm: AppViewModel) {
                 is Screen.Teacher -> TeacherFrame(settings, s.tab, vm) {
                     when (s.tab) {
                         TeacherTab.CLASS -> ClassTab(students, traces, vm)
-                        TeacherTab.WORKSHOPS -> WorkshopsTab(workshops, traces, freeMode, vm)
+                        TeacherTab.WORKSHOPS -> WorkshopsTab(workshops, templates, traces, freeMode, vm)
                         TeacherTab.PHOTOS -> PhotosTab(students, workshops, traces, vm)
                         TeacherTab.SETTINGS -> SettingsTab(settings, students, workshops.size, traces, vm)
                     }

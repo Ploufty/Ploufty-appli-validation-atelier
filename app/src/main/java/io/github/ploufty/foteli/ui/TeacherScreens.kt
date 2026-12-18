@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import io.github.ploufty.foteli.data.ImageKeys
+import io.github.ploufty.foteli.data.Periods
 import io.github.ploufty.foteli.data.Settings
 import io.github.ploufty.foteli.data.Student
 import io.github.ploufty.foteli.data.StudentLook
@@ -408,6 +409,15 @@ fun SettingsTab(settings: Settings?, students: List<Student>, workshopCount: Int
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedTextField(value = className, onValueChange = { className = it }, singleLine = true, modifier = Modifier.width(420.dp))
             SecondaryButton("Enregistrer", { vm.renameClass(className) })
+        }
+    }
+    WhitePanel {
+        val auto = settings?.period ?: 0
+        Text("Période en cours : P${Periods.current(auto)}", color = Navy, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        Hint("Chaque photo est rangée dans une période (P1 à P5). En automatique, Foteli la déduit du mois ; choisissez-la si vos vacances tombent autrement.")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip("Automatique", auto == 0) { vm.setPeriod(0) }
+            Periods.ALL.forEach { p -> Chip("P$p", auto == p) { vm.setPeriod(p) } }
         }
     }
     WhitePanel {

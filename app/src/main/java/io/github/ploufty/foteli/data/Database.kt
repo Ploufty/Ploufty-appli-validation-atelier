@@ -35,6 +35,8 @@ data class Settings(
     /** Mode libre « Souvenirs » : désactivé tant que l'enseignant ne l'active pas. */
     @ColumnInfo(defaultValue = "0") val freeMode: Boolean = false,
     @ColumnInfo(defaultValue = "0") val freeModeFrontCamera: Boolean = false,
+    /** Période en cours : 0 = automatique (d'après la date), 1 à 5 = choisie ([Periods]). */
+    @ColumnInfo(defaultValue = "0") val period: Int = 0,
 )
 
 /** Représentation de l'élève sur l'accueil. */
@@ -65,6 +67,10 @@ data class Workshop(
     val frontCamera: Boolean = false,
     val active: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
+    /** Atelier terminé : rangé à part, jamais actif, ses photos restent. */
+    @ColumnInfo(defaultValue = "0") val archived: Boolean = false,
+    /** Modèle d'atelier : jamais montré aux enfants, sert à créer des ateliers (année suivante, variantes). */
+    @ColumnInfo(defaultValue = "0") val template: Boolean = false,
 )
 
 /**
@@ -81,6 +87,8 @@ data class Trace(
     /** Copie des compétences au moment de la photo : modifier l'atelier ne réécrit pas l'historique (Q4). */
     val competencies: List<String>,
     val takenAt: Long = System.currentTimeMillis(),
+    /** Période scolaire de la photo (1 à 5, [Periods]). */
+    @ColumnInfo(defaultValue = "0") val period: Int = 0,
 )
 
 class Converters {
@@ -120,9 +128,16 @@ interface FoteliDao {
     @Query("DELETE FROM students")
     suspend fun deleteAllStudents()
 
-    @Query("SELECT * FROM workshops ORDER BY createdAt")
+    @Query("SELECT * FROM workshops WHERE template = 0 ORDER BY createdAt")
     fun workshops(): Flow<List<Workshop>>
 
+    @Query("SELECT * FROM workshops WHERE template = 1 ORDER BY title")
+    fun templates(): Flow<List<Workshop>>
+
+    @Query("UPDATE workshops SET archived = :archived, active = 0 WHERE id = :id")
+    suspend fun setWorkshopArchived(id: Long, archived: Boolean)
+
+    /** Tous les ateliers, modèles compris (sauvegarde). */
     @Query("SELECT * FROM workshops ORDER BY createdAt")
     suspend fun workshopsNow(): List<Workshop>
 
@@ -215,9 +230,20 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
     }
 }
 
+/** 0.10 → 0.11 : ateliers archivés, modèles d'ateliers, périodes P1 à P5. */
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE workshops ADD COLUMN archived INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE workshops ADD COLUMN template INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE settings ADD COLUMN period INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE traces ADD COLUMN period INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("UPDATE traces SET period = ${Periods.SQL_FROM_TAKEN_AT}")
+    }
+}
+
 // Les évolutions du schéma se feront par migrations écrites à la main :
 // aucune donnée ne doit être perdue lors d'une mise à jour.
-@Database(entities = [Settings::class, Student::class, Workshop::class, Trace::class], version = 4, exportSchema = false)
+@Database(entities = [Settings::class, Student::class, Workshop::class, Trace::class], version = 5, exportSchema = false)
 @TypeConverters(Converters::class)
 abstract class FoteliDatabase : RoomDatabase() {
     abstract fun dao(): FoteliDao
@@ -229,7 +255,7 @@ abstract class FoteliDatabase : RoomDatabase() {
         fun get(context: Context): FoteliDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(context.applicationContext, FoteliDatabase::class.java, "foteli.db")
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .build()
                     .also { instance = it }
             }

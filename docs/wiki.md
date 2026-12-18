@@ -56,6 +56,8 @@ Prise en main pas à pas. Pour l'aide courte affichée dans l'appli (bouton « ?
 - **Enregistrer** : « Enregistrer et activer » (l'atelier apparaît tout de suite chez les enfants), ou « Sans activer » pour le préparer à l'avance.
 - **Au quotidien** : l'interrupteur de chaque carte active ou désactive l'atelier ; « Tout désactiver » en fin de séance ; « Dupliquer » pour une variante (Puzzle 6 → Puzzle 12).
 - **Plus de 6 cartes actives** : un avertissement s'affiche, parce que les cartes deviennent petites pour les enfants.
+- **Archiver** un atelier terminé : il quitte la liste et ne peut plus être actif, ses photos restent dans le suivi. Il se retrouve dans « Ateliers archivés » (bouton « Afficher ») ; « Désarchiver » ou « Enregistrer et activer » le fait revenir.
+- **Modèles d'ateliers** : « Garder comme modèle » sur une carte en garde une copie (titre, image, compétences, caméra) dans « Mes modèles d'ateliers ». « Créer l'atelier » en refait un atelier, à modifier puis activer : pratique d'une année sur l'autre. Les modèles ne sont jamais montrés aux enfants et sont inclus dans la sauvegarde.
 
 ## 5. La séance avec les enfants
 1. L'enfant touche **son avatar**.
@@ -79,6 +81,7 @@ Prise en main pas à pas. Pour l'aide courte affichée dans l'appli (bouton « ?
 - **Suivi** : un tableau avec les élèves en lignes et les ateliers actifs en colonnes (✓ ou —). Le filtre « Seulement ceux qui ont un atelier à faire » réduit la liste.
 - **Par atelier** : « 5/12 élèves sont passés », avec les filtres « Pas encore passés » et « Déjà passés ».
 - **Par élève** : ses photos rangées par atelier, avec la date.
+- **Périodes P1 à P5** : chaque photo est rangée dans la période en cours. Les puces « Toute l'année », P1… P5 filtrent le suivi, les ateliers et les élèves. La période se déduit du mois (sept-oct P1, nov-déc P2, janv-févr P3, mars-avr P4, mai-juin P5) ; Réglages › « Période en cours » permet de la choisir si vos vacances tombent autrement.
 - **Photo en grand** : élève, atelier, date et heure, compétences au moment de la photo. « Supprimer cette photo » se trouve dans la zone rouge.
 
 ## 8. Sauvegarder et restaurer

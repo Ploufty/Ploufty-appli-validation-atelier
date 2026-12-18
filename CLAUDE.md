@@ -41,7 +41,7 @@ Application Android (**Foteli**, ex « ABC – Bilan Photo ») : les élèves de
 - Actions figées par SHA de commit (commentaire `# vN`). Pour un nouveau SHA : `git ls-remote https://github.com/<owner>/<repo> 'refs/tags/vN^{}'` (`gh api` est refusé sur les dépôts tiers).
 - Signature : secrets `FOTELI_KEYSTORE_BASE64`, `FOTELI_KEYSTORE_PASSWORD`, `FOTELI_KEY_ALIAS` (`foteli`), `FOTELI_KEY_PASSWORD`. **Pas encore ajoutés par l'utilisateur** : APK « -test » signée par une clé de debug par exécution, d'où une désinstallation (et une perte de données) à chaque mise à jour.
 - APK stable : https://github.com/Ploufty/Ploufty-appli-validation-atelier/releases/latest/download/foteli.apk
-- **Captures de démonstration** (build debug uniquement) : `am start ... --ez demo true --es screen <cible>`. La classe démo (`seedDemo` dans `AppViewModel`) compte 12 élèves, PIN 1234, 4 ateliers et des photos dessinées. Cibles : `teacher`, `edit`, `workshops`, `edit-workshop`, `search`, `choose`, `camera`, `review`, `bravo`, `pin`, `photos`, `photos-board`, `photos-workshop`, `photo`, `astuce` (sans cible : accueil). Les captures attendues sont listées dans le corps de la Release du workflow.
+- **Captures de démonstration** (build debug uniquement) : `am start ... --ez demo true --es screen <cible>`. La classe démo (`seedDemo` dans `AppViewModel`) compte 12 élèves, PIN 1234, 4 ateliers et des photos dessinées. Cibles : `teacher`, `edit`, `workshops`, `edit-workshop`, `search`, `choose`, `camera` (donne une photo du modèle au 1er atelier : repère de cadrage), `review`, `review-blurry`, `bravo`, `pin`, `photos`, `photos-board`, `photos-workshop`, `photo`, `astuce` (sans cible : accueil). Les captures attendues sont listées dans le corps de la Release du workflow.
 - Version : `app/build.gradle.kts` (`versionCode` / `versionName`), à incrémenter à chaque version. Tâche `copyReferentiel` : embarque `references/referentiel-competences.csv` et `docs/guide-enseignant.md` comme assets.
 - Outils Python dans le conteneur : utiliser `/usr/local/bin/python3 -m pip install pillow fonttools py7zr` si besoin (le `pip` par défaut vise un autre Python).
 
@@ -50,7 +50,9 @@ Application Android (**Foteli**, ex « ABC – Bilan Photo ») : les élèves de
 | Fichier | Rôle |
 |---|---|
 | `MainActivity.kt` | `FLAG_SECURE` hors debug ; `seedDemo` si intent demo (debug) ; `FoteliTheme { FoteliApp(vm) }`. |
-| `data/Database.kt` | Room v4. Entités `Settings` (id=1, classe, hachages PIN/secours, essais, mode libre…), `Student` (prénom, `look` ROBOT/NAME/PHOTO, `robot`, `photo`), `Workshop` (titre, `image`, compétences, caméra avant, actif), `Trace` (élève, atelier ou null = Souvenirs, fichier, **copie** des compétences, date). `FoteliDao`. Migrations manuelles 1→2→3→4 (jamais destructives). |
+| `data/Database.kt` | Room v5. Entités `Settings` (id=1, classe, hachages PIN/secours, essais, mode libre…), `Student` (prénom, `look` ROBOT/NAME/PHOTO, `robot`, `photo`), `Workshop` (titre, `image`, compétences, caméra avant, actif, `archived`, `template` = modèle jamais montré aux enfants), `Trace` (élève, atelier ou null = Souvenirs, fichier, **copie** des compétences, date, `period` 1-5). `Settings.period` : 0 = auto. `FoteliDao` (`workshops()` exclut les modèles, `templates()`). Migrations manuelles 1→2→3→4→5 (jamais destructives). |
+| `data/Periods.kt` | Périodes P1-P5 déduites du mois (ou forcées dans Réglages), même règle en SQL pour la migration. |
+| `data/PhotoQuality.kt` | Photo sombre (luminosité moyenne) ou floue (variance du laplacien), seuils de calibration en constantes. |
 | `data/PhotoStore.kt` | Dossiers privés `pending/` (non validées), `photos/`, `models/`, `robots/` (avatars ajoutés, n° ≥ 100), `faces/` (photos d'élèves). `ImageKeys` : `photo:` / `pending:`. `replaceAllFrom` (restauration). |
 | `data/Referentiel.kt` | Lecture du CSV (guillemets gérés), `search(query, levels)` : débuts de mots, sans accents, pluriel simple, synonymes, tri par score. |
 | `data/Synonymes.kt` | Mots de la classe → débuts de mots du programme (kapla, perles, peinture…). |
@@ -63,10 +65,10 @@ Application Android (**Foteli**, ex « ABC – Bilan Photo ») : les élèves de
 | `ui/Theme.kt` | **Palette « Lagon sobre »** (jetons `Paper`, `Field`, `Line`, `Edge`, `Navy`=encre, `Muted`, `Blue`=action #0F766E, `Green`=garder, `Yellow`=refaire, `Free`, `Red`=danger, `Note`…, domaines `DomLan…DomViv`), polices `TitleFont` (Fredoka) / `BodyFont` (Atkinson Hyperlegible), composants `StudentFace`, `PrimaryButton`, `SecondaryButton`, `DangerButton`, `DangerZone`, `BigBackButton`, `Chip` (≥ 48 dp). |
 | `ui/AccessScreens.kt` | Bienvenue (créer / restaurer), clavier PIN adaptatif, code de secours, nom de classe, saisie PIN / secours. |
 | `ui/ChildScreens.kt` | Accueil (grille, lune, coin caché 3 s, explication unique de l'accès enseignant), choix d'atelier, `StudentBubble`. |
-| `ui/PhotoScreens.kt` | Caméra enfant (2 déclencheurs), vérification ✅/↻ (garde de 0,7 s), bravo, caméra enseignant en surcouche (avant/arrière). |
+| `ui/PhotoScreens.kt` | Caméra enfant (2 déclencheurs, photo du modèle en transparence), vérification ✅/↻ (garde de 0,7 s ; photo sombre/floue : pictogramme + ↻ qui pulse), bravo, caméra enseignant en surcouche (avant/arrière). |
 | `ui/Camera.kt` | CameraX (`CameraPreview`, `takePhoto` : réencodage sans EXIF, 2048 px max), `saveRobotImage` / `saveFaceImage` (décodage sous-échantillonné), `PhotoImage` (cache LRU). |
 | `ui/TeacherScreens.kt` | Cadre enseignant (barre d'onglets, bandeaux caméra / sauvegarde / conservation, tap = fermer le clavier), Classe, fiche élève (avatar / photo / prénom), ajout groupé, Réglages, panneau Avatars. |
-| `ui/WorkshopScreens.kt` | Liste des ateliers (cartes, activer, dupliquer). |
+| `ui/WorkshopScreens.kt` | Liste des ateliers (cartes, activer, dupliquer, archiver, garder comme modèle), « Mes modèles d'ateliers », « Ateliers archivés ». |
 | `ui/WorkshopEditor.kt` | Éditeur d'atelier en 2 colonnes (≥ 900 dp et ≥ 480 dp de haut, sinon empilé) ; recherche / parcourir / déjà utilisées ; `DomainTag`. |
 | `ui/TracesScreens.kt` | Onglet Photos : Suivi (tableau), Par atelier (filtres), Par élève, photo en grand + suppression. |
 | `ui/BackupScreens.kt` | Panneau Sauvegarde, mot de passe, rappel 14 jours, écran de restauration. |
@@ -81,8 +83,8 @@ Polices : `res/font/` (OFL, licences dans `licences/`).
 
 ## État (décembre 2026)
 
-- **Publié : 0.9.0** (compilation, tests, captures et empreintes OK). Prochaine : 0.10.
-- Plan : 0.10 repère de cadrage + flou/luminosité ; 0.11 archiver un atelier, modèles d'ateliers, périodes P1-P5 ; 0.12 « Je raconte » (option dans Réglages, gros bouton micro, analyse RGPD à mettre à jour avant : permission micro) ; 0.13 planches d'export (à définir avec l'utilisateur d'abord : titre, compétences, cadrage, disposition ; sortie Imprimer/PDF).
+- **Publié : 0.9.0**. 0.10 (cadrage, flou/luminosité) et 0.11 (archiver, modèles, périodes) codées sur `claude/project-thread-ro9ti7`, compilation à faire au « top » de l'utilisateur. Prochaine : 0.12 (attendre l'utilisateur).
+- Plan : 0.12 « Je raconte » (option dans Réglages, gros bouton micro, analyse RGPD à mettre à jour avant : permission micro) ; 0.13 planches d'export (à définir avec l'utilisateur d'abord : titre, compétences, cadrage, disposition ; sortie Imprimer/PDF).
 - Mis de côté : file « À valider », consignes sonores, partage d'ateliers, photo prise par l'enseignant pour un élève, détection du code de verrouillage ; ensuite : montée du Compose BOM, edge-to-edge, mode sombre.
 - À faire par l'utilisateur : ajouter les secrets de signature ; tester sur la tablette (mode classe, caméra, sauvegarde/restauration) ; démarches RGPD (DPD, note aux familles).
 - Maquette d'interface de référence (autre conversation) : https://claude.ai/artifact/XzkoTJZQVjjWXZM41ZxWkj

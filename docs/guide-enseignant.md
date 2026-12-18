@@ -22,6 +22,8 @@ Ce guide est aussi affiché dans l'appli : bouton « ? » de l'espace enseignant
 - Caméra des enfants : arrière (production posée) ou avant (posture, mime). Les enfants ne peuvent pas la changer.
 - « Enregistrer et activer » : l'atelier apparaît aussitôt côté enfants.
 - L'interrupteur d'un atelier l'active ou le désactive ; « Tout désactiver » en fin de séance ; « Dupliquer » pour une variante.
+- « Archiver » range un atelier terminé ; ses photos restent. « Ateliers archivés › Afficher » pour le retrouver.
+- « Garder comme modèle » : une copie réutilisable, dans « Mes modèles d'ateliers » ; « Créer l'atelier » la transforme en atelier.
 
 ## Pendant la séance
 - « 🔒 Mode classe » : la tablette reste sur Foteli (Accueil, Applis récentes et volet bloqués). La première fois, suivez les 3 étapes affichées dans Réglages.
@@ -37,6 +39,7 @@ Ce guide est aussi affiché dans l'appli : bouton « ? » de l'espace enseignant
 - Photos › Suivi : élèves en lignes, ateliers actifs en colonnes ; « Seulement ceux qui ont un atelier à faire ».
 - Par atelier : qui est passé, avec les filtres « Pas encore passés » et « Déjà passés ».
 - Par élève : ses photos rangées par atelier.
+- Périodes : les puces P1 à P5 filtrent les photos. La période se déduit du mois ; Réglages › « Période en cours » pour la choisir.
 - Touchez une photo : date, heure et compétences au moment de la photo ; « Supprimer cette photo » dans la zone rouge.
 
 ## Sauvegarder et restaurer
