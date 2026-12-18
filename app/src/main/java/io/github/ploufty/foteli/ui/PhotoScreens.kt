@@ -111,7 +111,8 @@ fun ChildCameraScreen(
         if (ready) {
             CameraPreview(front, capture, Modifier.fillMaxSize()) { unavailable = true }
             // Repère de cadrage : la photo du modèle, en transparence, montre comment cadrer.
-            val model = workshop?.let { PhotoStore(context.filesDir).imageFile(it.image) }
+            // Pas avec la caméra avant : l'aperçu est en miroir, le modèle ne le serait pas.
+            val model = workshop?.takeIf { !front }?.let { PhotoStore(context.filesDir).imageFile(it.image) }
             if (model != null) {
                 PhotoImage(model, Modifier.fillMaxSize().alpha(MODEL_GHOST_ALPHA), contentScale = ContentScale.Crop)
             }

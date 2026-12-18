@@ -123,7 +123,7 @@ fun FoteliApp(vm: AppViewModel) {
                         TeacherTab.CLASS -> ClassTab(students, traces, vm)
                         TeacherTab.WORKSHOPS -> WorkshopsTab(workshops, templates, traces, freeMode, vm)
                         TeacherTab.PHOTOS -> PhotosTab(students, workshops, traces, vm)
-                        TeacherTab.SETTINGS -> SettingsTab(settings, students, workshops.size, traces, vm)
+                        TeacherTab.SETTINGS -> SettingsTab(settings, students, workshops.size + templates.size, traces, vm)
                     }
                 }
                 is Screen.EditStudent -> TeacherFrame(settings, TeacherTab.CLASS, vm) {
