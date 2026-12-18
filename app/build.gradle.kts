@@ -13,8 +13,8 @@ android {
         applicationId = "io.github.ploufty.foteli"
         minSdk = 33
         targetSdk = 35
-        versionCode = 12
-        versionName = "0.8.1"
+        versionCode = 13
+        versionName = "0.9.0"
     }
 
     // La clé de signature n'est jamais dans le dépôt : GitHub Actions la fournit

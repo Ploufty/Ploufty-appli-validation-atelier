@@ -48,12 +48,14 @@ object Backup {
     fun read(input: InputStream, password: String, staging: File): BackupContent {
         staging.deleteRecursively()
         var content: BackupContent? = null
+        var files = 0
+        var total = 0L
         ZipInputStream(BackupCrypto.decrypt(input, password)).use { zip ->
             while (true) {
                 val entry = zip.nextEntry ?: break
                 val name = entry.name
                 if (name == DATA) {
-                    content = fromJson(JSONObject(zip.readBytes().toString(Charsets.UTF_8)))
+                    content = fromJson(JSONObject(String(readLimited(zip, MAX_DATA), Charsets.UTF_8)))
                     continue
                 }
                 val folder = name.substringBefore('/', "")
@@ -61,10 +63,32 @@ object Backup {
                 // Seuls des noms simples dans trois dossiers connus sont acceptés (aucun chemin piégé).
                 if (folder !in setOf("photos", "modeles", "avatars", "visages") || !SAFE_NAME.matches(file)) continue
                 val target = File(staging, "$folder/$file").apply { parentFile?.mkdirs() }
-                target.outputStream().use { zip.copyTo(it) }
+                if (++files > MAX_FILES) throw BackupCrypto.NotABackupException()
+                target.outputStream().use { total += copyLimited(zip, it, MAX_TOTAL - total) }
             }
         }
         return content ?: throw BackupCrypto.NotABackupException()
+    }
+
+    // Garde-fous contre un fichier piégé (« bombe ZIP ») : une vraie classe tient largement dedans.
+    private const val MAX_DATA = 50L * 1024 * 1024
+    private const val MAX_TOTAL = 20L * 1024 * 1024 * 1024
+    private const val MAX_FILES = 100_000
+
+    private fun readLimited(input: InputStream, limit: Long): ByteArray =
+        java.io.ByteArrayOutputStream().also { copyLimited(input, it, limit) }.toByteArray()
+
+    /** Copie au plus [limit] octets ; au-delà, la sauvegarde est refusée. */
+    private fun copyLimited(input: InputStream, out: OutputStream, limit: Long): Long {
+        val buffer = ByteArray(64 * 1024)
+        var copied = 0L
+        while (true) {
+            val n = input.read(buffer)
+            if (n < 0) return copied
+            copied += n
+            if (copied > limit) throw java.io.IOException("Sauvegarde trop volumineuse ou abîmée.")
+            out.write(buffer, 0, n)
+        }
     }
 
     private fun add(zip: ZipOutputStream, name: String, file: File) {

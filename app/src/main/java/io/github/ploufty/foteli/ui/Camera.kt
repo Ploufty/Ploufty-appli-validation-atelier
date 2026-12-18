@@ -137,8 +137,21 @@ private fun savePhoto(source: Bitmap, rotationDegrees: Int, target: File) {
  * Robot ajouté par l'enseignant : l'image choisie est mise au carré (sans être déformée ni rognée),
  * réduite à 320 px et réenregistrée en PNG, transparence conservée, sans métadonnées.
  */
+/**
+ * Décode une image importée à une taille raisonnable : une photo de 50 Mpx entière ferait planter la tablette.
+ * Deux lectures : d'abord les dimensions seules, puis l'image réduite (sous-échantillonnage par puissance de 2).
+ */
+private fun decodeSampled(open: () -> java.io.InputStream?, maxSide: Int): Bitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    open()?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: return null
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+    var sample = 1
+    while (minOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
+    return open()?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
+}
+
 fun saveRobotImage(context: Context, uri: android.net.Uri, target: File): Boolean = runCatching {
-    val source = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } ?: return false
+    val source = decodeSampled({ context.contentResolver.openInputStream(uri) }, 320) ?: return false
     val side = 320
     val scale = side.toFloat() / maxOf(source.width, source.height)
     val w = (source.width * scale).toInt().coerceAtLeast(1)
@@ -155,7 +168,7 @@ fun saveRobotImage(context: Context, uri: android.net.Uri, target: File): Boolea
  * [open] fournit l'image d'origine (photo prise par Foteli ou image importée de la tablette).
  */
 fun saveFaceImage(open: () -> java.io.InputStream?, target: File): Boolean = runCatching {
-    val source = open()?.use { BitmapFactory.decodeStream(it) } ?: return false
+    val source = decodeSampled(open, 512) ?: return false
     val side = minOf(source.width, source.height)
     val square = Bitmap.createBitmap(source, (source.width - side) / 2, (source.height - side) / 2, side, side)
     val small = Bitmap.createScaledBitmap(square, 512, 512, true)
