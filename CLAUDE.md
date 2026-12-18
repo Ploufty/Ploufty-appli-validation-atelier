@@ -81,7 +81,7 @@ Polices : `res/font/` (OFL, licences dans `licences/`).
 
 ## État (décembre 2026)
 
-- **Publié : 0.8.1.** **0.9.0 codée**, compilation lancée au « top » (vérifier son résultat).
+- **Publié : 0.9.0** (compilation, tests, captures et empreintes OK). Prochaine : 0.10.
 - Plan : 0.10 repère de cadrage + flou/luminosité ; 0.11 archiver un atelier, modèles d'ateliers, périodes P1-P5 ; 0.12 « Je raconte » (option dans Réglages, gros bouton micro, analyse RGPD à mettre à jour avant : permission micro) ; 0.13 planches d'export (à définir avec l'utilisateur d'abord : titre, compétences, cadrage, disposition ; sortie Imprimer/PDF).
 - Mis de côté : file « À valider », consignes sonores, partage d'ateliers, photo prise par l'enseignant pour un élève, détection du code de verrouillage ; ensuite : montée du Compose BOM, edge-to-edge, mode sombre.
 - À faire par l'utilisateur : ajouter les secrets de signature ; tester sur la tablette (mode classe, caméra, sauvegarde/restauration) ; démarches RGPD (DPD, note aux familles).
