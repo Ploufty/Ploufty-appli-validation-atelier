@@ -33,6 +33,8 @@ Prise en main pas à pas. Pour l'aide courte affichée dans l'appli (bouton « ?
 
 ## 3. La classe : élèves et avatars
 - **Ajouter toute la classe d'un coup** : Classe › « Ajouter plusieurs élèves », un prénom par ligne. Chaque élève reçoit un avatar différent.
+![Les 32 avatars fournis](images/avatars.png)
+
 - **Représentation d'un élève** : touchez sa fiche, puis choisissez :
   - **un avatar** (32 fournis, ceux déjà donnés sont grisés) ;
   - **sa photo**, facultative : la prendre ou l'importer depuis la tablette. Privilégiez l'avatar, un visage est une donnée plus sensible ;

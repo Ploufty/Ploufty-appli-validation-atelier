@@ -15,7 +15,7 @@ En maternelle, garder la trace des réalisations d'ateliers (puzzles, constructi
 | Le besoin, le cahier des charges et ses principes | La traduction du cahier des charges en parcours, données et choix techniques (`docs/v0/`) |
 | Les décisions à chaque étape (périmètre, ergonomie, priorités) | Le code de l'application Android (Kotlin, Jetpack Compose) |
 | Le référentiel de compétences et le programme 2025 | L'intégration du référentiel (493 compétences) et la recherche avec les mots de la classe |
-| Les 32 avatars dessinés | Leur intégration et l'ajout d'avatars depuis la tablette |
+| Les 32 avatars dessinés (planche : [`images/avatars.png`](images/avatars.png)) | Leur intégration et l'ajout d'avatars depuis la tablette |
 | La palette « Lagon sobre », les tests sur tablette, les retours d'usage | Les écrans, l'accessibilité, les tests automatiques, la fabrication de l'APK |
 | L'exigence RGPD et Éducation nationale | L'analyse de conformité (`docs/rgpd/`) et les ajouts de confidentialité |
 
