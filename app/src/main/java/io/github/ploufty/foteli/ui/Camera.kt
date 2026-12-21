@@ -32,6 +32,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import io.github.ploufty.foteli.data.PhotoQuality
 import java.io.File
 import java.io.FileOutputStream
 import java.util.concurrent.Executors
@@ -102,26 +103,27 @@ fun CameraPreview(front: Boolean, imageCapture: ImageCapture, modifier: Modifier
 
 /**
  * Prend la photo et l'écrit dans [target], redressée et réencodée : aucune métadonnée (modèle de tablette,
- * date, position) n'est conservée (docs/v0/technique.md § 3). [onResult] est appelé sur le fil principal.
+ * date, position) n'est conservée (docs/v0/technique.md § 3). [onResult] est appelé sur le fil principal,
+ * avec le défaut repéré (sombre, floue) ou null.
  */
-fun takePhoto(context: Context, imageCapture: ImageCapture, rotation: Int, target: File, onResult: (Boolean) -> Unit) {
+fun takePhoto(context: Context, imageCapture: ImageCapture, rotation: Int, target: File, onResult: (Boolean, PhotoQuality.Issue?) -> Unit) {
     imageCapture.targetRotation = rotation
     imageCapture.takePicture(
         captureExecutor,
         object : ImageCapture.OnImageCapturedCallback() {
             override fun onCaptureSuccess(image: ImageProxy) {
-                val ok = runCatching { image.use { savePhoto(it.toBitmap(), it.imageInfo.rotationDegrees, target) } }.isSuccess
-                context.mainExecutor.execute { onResult(ok) }
+                val result = runCatching { image.use { savePhoto(it.toBitmap(), it.imageInfo.rotationDegrees, target) } }
+                context.mainExecutor.execute { onResult(result.isSuccess, result.getOrNull()) }
             }
 
             override fun onError(exception: ImageCaptureException) {
-                context.mainExecutor.execute { onResult(false) }
+                context.mainExecutor.execute { onResult(false, null) }
             }
         },
     )
 }
 
-private fun savePhoto(source: Bitmap, rotationDegrees: Int, target: File) {
+private fun savePhoto(source: Bitmap, rotationDegrees: Int, target: File): PhotoQuality.Issue? {
     val scale = minOf(1f, MAX_PHOTO_SIDE.toFloat() / maxOf(source.width, source.height))
     val matrix = Matrix().apply {
         postScale(scale, scale)
@@ -129,8 +131,19 @@ private fun savePhoto(source: Bitmap, rotationDegrees: Int, target: File) {
     }
     val bitmap = Bitmap.createBitmap(source, 0, 0, source.width, source.height, matrix, true)
     FileOutputStream(target).use { bitmap.compress(Bitmap.CompressFormat.JPEG, 88, it) }
+    val issue = runCatching { checkQuality(bitmap) }.getOrNull()
     if (bitmap !== source) bitmap.recycle()
     source.recycle()
+    return issue
+}
+
+/** Carré central en pleine résolution, puis mesure de luminosité et de netteté ([PhotoQuality]). */
+private fun checkQuality(bitmap: Bitmap): PhotoQuality.Issue? {
+    val w = minOf(PhotoQuality.ANALYSIS_SIZE, bitmap.width)
+    val h = minOf(PhotoQuality.ANALYSIS_SIZE, bitmap.height)
+    val pixels = IntArray(w * h)
+    bitmap.getPixels(pixels, 0, w, (bitmap.width - w) / 2, (bitmap.height - h) / 2, w, h)
+    return PhotoQuality.check(IntArray(pixels.size) { PhotoQuality.luma(pixels[it]) }, w, h)
 }
 
 /**
@@ -185,7 +198,14 @@ private val photoCache = object : LruCache<String, ImageBitmap>(48 * 1024 * 1024
 
 /** Photo du dossier privé, décodée hors du fil principal à la taille utile. */
 @Composable
-fun PhotoImage(file: File, modifier: Modifier, maxSide: Int = 1024, contentScale: ContentScale = ContentScale.Crop) {
+fun PhotoImage(
+    file: File,
+    modifier: Modifier,
+    maxSide: Int = 1024,
+    contentScale: ContentScale = ContentScale.Crop,
+    // false : rien tant que l'image n'est pas chargée (ou si elle manque), pas de fond gris.
+    placeholder: Boolean = true,
+) {
     val key = "${file.path}@$maxSide"
     val bitmap by produceState(photoCache.get(key), key) {
         if (value == null) value = withContext(Dispatchers.IO) { decodePhoto(file, maxSide) }?.also { photoCache.put(key, it) }
@@ -193,7 +213,7 @@ fun PhotoImage(file: File, modifier: Modifier, maxSide: Int = 1024, contentScale
     val b = bitmap
     if (b != null) {
         Image(b, contentDescription = null, modifier = modifier, contentScale = contentScale)
-    } else {
+    } else if (placeholder) {
         Box(modifier.background(Line))
     }
 }

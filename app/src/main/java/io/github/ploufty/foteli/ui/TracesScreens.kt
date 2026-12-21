@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.ploufty.foteli.data.Periods
 import io.github.ploufty.foteli.data.Student
 import io.github.ploufty.foteli.data.Trace
 import io.github.ploufty.foteli.data.Workshop
@@ -74,19 +75,25 @@ private fun CardBox(modifier: Modifier, onClick: (() -> Unit)? = null, content: 
 // ---------- Onglet Photos ----------
 
 @Composable
-fun PhotosTab(students: List<Student>, workshops: List<Workshop>, traces: List<Trace>, vm: AppViewModel) {
+fun PhotosTab(students: List<Student>, workshops: List<Workshop>, allTraces: List<Trace>, vm: AppViewModel) {
+    val traces = allTraces.filter(vm::inPhotosPeriod)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Heading("Photos (${traces.size})")
         Spacer(Modifier.weight(1f))
         PhotosView.entries.forEach { v -> Chip(v.label, vm.photosView == v) { vm.photosView = v } }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Hint("Période :")
+        Chip("Toute l’année", vm.photosPeriod == 0) { vm.photosPeriod = 0 }
+        Periods.ALL.forEach { p -> Chip("P$p", vm.photosPeriod == p) { vm.photosPeriod = p } }
     }
     if (traces.isEmpty()) Hint("Aucune photo pour l’instant. Les photos validées par les enfants apparaîtront ici.")
 
     if (vm.photosView == PhotosView.BOARD) {
         Board(students, workshops.filter { it.active }, traces, vm)
     } else if (vm.photosView == PhotosView.WORKSHOP) {
-        // Ateliers actifs d'abord, puis les autres, puis Souvenirs.
-        val rows: List<Workshop?> = workshops.sortedByDescending { it.active } + listOf(null)
+        // Ateliers actifs d'abord, puis les autres, les archivés, puis Souvenirs.
+        val rows: List<Workshop?> = workshops.sortedWith(compareBy<Workshop>({ !it.active }, { it.archived })) + listOf(null)
         rows.chunked(3).forEach { line ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 line.forEach { w ->
@@ -111,7 +118,7 @@ fun PhotosTab(students: List<Student>, workshops: List<Workshop>, traces: List<T
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 15.sp,
                                 )
-                                if (w != null && !w.active) Hint("inactif")
+                                if (w != null && !w.active) Hint(if (w.archived) "archivé" else "inactif")
                             }
                         }
                     }
@@ -226,12 +233,13 @@ private fun Board(students: List<Student>, active: List<Workshop>, traces: List<
 
 @Composable
 fun WorkshopPhotosScreen(state: Screen.WorkshopPhotos, students: List<Student>, workshop: Workshop?, traces: List<Trace>, vm: AppViewModel) {
-    val own = traces.filter { it.workshopId == state.workshopId }
+    val own = traces.filter { it.workshopId == state.workshopId && vm.inPhotosPeriod(it) }
     val kids = own.map { it.studentId }.distinct().size
     var filter by remember(state) { mutableStateOf(PassFilter.ALL) }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         SecondaryButton("← Photos", { vm.go(Screen.Teacher(TeacherTab.PHOTOS)) })
         Heading(workshop?.title ?: SOUVENIRS)
+        if (vm.photosPeriod != 0) Chip("P${vm.photosPeriod}", true) { vm.photosPeriod = 0 }
         Spacer(Modifier.weight(1f))
         Text(
             "$kids/${students.size} élève${if (students.size > 1) "s" else ""} ${if (kids > 1) "sont passés" else "est passé"}",
@@ -276,11 +284,12 @@ fun WorkshopPhotosScreen(state: Screen.WorkshopPhotos, students: List<Student>, 
 
 @Composable
 fun StudentPhotosScreen(state: Screen.StudentPhotos, student: Student?, workshops: List<Workshop>, traces: List<Trace>, vm: AppViewModel) {
-    val own = traces.filter { it.studentId == state.studentId }
+    val own = traces.filter { it.studentId == state.studentId && vm.inPhotosPeriod(it) }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         SecondaryButton("← Photos", { vm.go(Screen.Teacher(TeacherTab.PHOTOS)) })
         if (student != null) StudentFace(student, 48.dp)
         Heading("${student?.firstName.orEmpty()} · ${photos(own.size)}")
+        if (vm.photosPeriod != 0) Chip("P${vm.photosPeriod}", true) { vm.photosPeriod = 0 }
     }
     if (own.isEmpty()) Hint("Pas encore de photo.")
     // Groupé par atelier, l'atelier de la photo la plus récente d'abord.
@@ -337,7 +346,7 @@ fun PhotoViewScreen(state: Screen.PhotoView, trace: Trace?, student: Student?, w
                     Text(student?.firstName.orEmpty(), color = Navy, fontWeight = FontWeight.Bold, fontSize = 20.sp)
                 }
                 Text(title, color = Navy, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                Hint(fullFormat.format(Date(trace.takenAt)))
+                Hint(fullFormat.format(Date(trace.takenAt)) + if (trace.period in Periods.ALL) " · P${trace.period}" else "")
                 // Compétences au moment de la photo (Q4), même si l'atelier a changé depuis.
                 trace.competencies.forEach { id ->
                     val c = vm.referentiel[id]
