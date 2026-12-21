@@ -21,6 +21,11 @@ class PhotoQualityTest {
         assertEquals(PhotoQuality.Issue.BLURRY, PhotoQuality.check(smooth, w, h))
     }
 
+    @Test fun plainSheetIsNotBlurry() {
+        // Feuille blanche presque unie : on ne peut pas juger, pas de fausse alerte.
+        assertEquals(null, PhotoQuality.check(IntArray(w * h) { 220 + it % 3 }, w, h))
+    }
+
     @Test fun lumaOfWhiteAndBlack() {
         assertEquals(255, PhotoQuality.luma(0xFFFFFFFF.toInt()))
         assertEquals(0, PhotoQuality.luma(0xFF000000.toInt()))

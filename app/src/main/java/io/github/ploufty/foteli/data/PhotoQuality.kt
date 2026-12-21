@@ -8,8 +8,11 @@ package io.github.ploufty.foteli.data
 object PhotoQuality {
     enum class Issue { DARK, BLURRY }
 
-    /** Largeur de l'image réduite analysée (px). */
-    const val ANALYSIS_WIDTH = 400
+    /**
+     * Côté du carré central analysé, en pleine résolution (px). Pas de réduction :
+     * elle effacerait le flou d'une photo bougée.
+     */
+    const val ANALYSIS_SIZE = 512
 
     // Réglages à ajuster sur la tablette de la classe (valeurs 0-255).
     /** Luminosité moyenne en dessous de laquelle la photo est jugée sombre. */
@@ -18,11 +21,20 @@ object PhotoQuality {
     /** Variance du laplacien en dessous de laquelle la photo est jugée floue. */
     const val BLUR_VARIANCE = 40.0
 
+    /**
+     * Écart-type de luminosité en dessous duquel le sujet est trop uni (feuille blanche, modèle d'une couleur)
+     * pour juger la netteté : pas d'alerte plutôt qu'une fausse alerte.
+     */
+    const val MIN_CONTRAST = 12.0
+
     /** [luma] : luminosité 0-255 de chaque pixel, ligne par ligne, image de [width] × [height]. */
     fun check(luma: IntArray, width: Int, height: Int): Issue? {
         require(luma.size == width * height)
         if (width < 3 || height < 3) return null
-        if (luma.average() < DARK_MEAN) return Issue.DARK
+        val average = luma.average()
+        if (average < DARK_MEAN) return Issue.DARK
+        val spread = Math.sqrt(luma.sumOf { (it - average) * (it - average) } / luma.size)
+        if (spread < MIN_CONTRAST) return null
         var sum = 0.0
         var sumSq = 0.0
         var n = 0
