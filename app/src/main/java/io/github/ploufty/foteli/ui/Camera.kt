@@ -137,14 +137,12 @@ private fun savePhoto(source: Bitmap, rotationDegrees: Int, target: File): Photo
     return issue
 }
 
-/** Image réduite, puis mesure de luminosité et de netteté ([PhotoQuality]). */
+/** Carré central en pleine résolution, puis mesure de luminosité et de netteté ([PhotoQuality]). */
 private fun checkQuality(bitmap: Bitmap): PhotoQuality.Issue? {
-    val w = PhotoQuality.ANALYSIS_WIDTH
-    val h = (bitmap.height * w / bitmap.width).coerceAtLeast(1)
-    val small = Bitmap.createScaledBitmap(bitmap, w, h, true)
+    val w = minOf(PhotoQuality.ANALYSIS_SIZE, bitmap.width)
+    val h = minOf(PhotoQuality.ANALYSIS_SIZE, bitmap.height)
     val pixels = IntArray(w * h)
-    small.getPixels(pixels, 0, w, 0, 0, w, h)
-    if (small !== bitmap) small.recycle()
+    bitmap.getPixels(pixels, 0, w, (bitmap.width - w) / 2, (bitmap.height - h) / 2, w, h)
     return PhotoQuality.check(IntArray(pixels.size) { PhotoQuality.luma(pixels[it]) }, w, h)
 }
 
@@ -200,7 +198,14 @@ private val photoCache = object : LruCache<String, ImageBitmap>(48 * 1024 * 1024
 
 /** Photo du dossier privé, décodée hors du fil principal à la taille utile. */
 @Composable
-fun PhotoImage(file: File, modifier: Modifier, maxSide: Int = 1024, contentScale: ContentScale = ContentScale.Crop) {
+fun PhotoImage(
+    file: File,
+    modifier: Modifier,
+    maxSide: Int = 1024,
+    contentScale: ContentScale = ContentScale.Crop,
+    // false : rien tant que l'image n'est pas chargée (ou si elle manque), pas de fond gris.
+    placeholder: Boolean = true,
+) {
     val key = "${file.path}@$maxSide"
     val bitmap by produceState(photoCache.get(key), key) {
         if (value == null) value = withContext(Dispatchers.IO) { decodePhoto(file, maxSide) }?.also { photoCache.put(key, it) }
@@ -208,7 +213,7 @@ fun PhotoImage(file: File, modifier: Modifier, maxSide: Int = 1024, contentScale
     val b = bitmap
     if (b != null) {
         Image(b, contentDescription = null, modifier = modifier, contentScale = contentScale)
-    } else {
+    } else if (placeholder) {
         Box(modifier.background(Line))
     }
 }

@@ -37,6 +37,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -202,6 +203,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     freeMode = s.freeMode,
                     freeModeFrontCamera = s.freeModeFrontCamera,
                     autoCloseTeacher = s.autoCloseTeacher,
+                    period = s.period,
                     students = dao.studentsNow(),
                     workshops = dao.workshopsNow(),
                     traces = dao.tracesNow(),
@@ -262,6 +264,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         freeMode = content.freeMode,
                         freeModeFrontCamera = content.freeModeFrontCamera,
                         autoCloseTeacher = content.autoCloseTeacher,
+                        period = content.period,
                     ),
                 )
             }
@@ -705,8 +708,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val newId = dao.insertWorkshop(
                 source.copy(id = 0, title = "${source.title} (copie)", image = image, active = false, createdAt = System.currentTimeMillis()),
             )
-            go(Screen.EditWorkshop(newId))
+            openNewWorkshop(newId)
         }
+    }
+
+    /** Ouvre l'atelier qui vient d'être inséré, une fois arrivé dans [workshops] (sinon l'éditeur s'ouvrirait vide). */
+    private suspend fun openNewWorkshop(id: Long) {
+        workshops.first { list -> list.any { it.id == id } }
+        go(Screen.EditWorkshop(id))
     }
 
     /** Atelier terminé : rangé à part et désactivé ; ses photos restent dans le suivi. */
@@ -733,7 +742,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val newId = dao.insertWorkshop(
                 source.copy(id = 0, image = image, active = false, archived = false, template = false, createdAt = System.currentTimeMillis()),
             )
-            go(Screen.EditWorkshop(newId))
+            openNewWorkshop(newId)
         }
     }
 

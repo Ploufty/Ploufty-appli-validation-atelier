@@ -49,7 +49,7 @@ Application Android (**Foteli**, ex « ABC – Bilan Photo ») : les élèves de
 
 | Fichier | Rôle |
 |---|---|
-| `MainActivity.kt` | `FLAG_SECURE` hors debug ; `seedDemo` si intent demo (debug) ; `FoteliTheme { FoteliApp(vm) }`. |
+| `MainActivity.kt` | `FLAG_SECURE` hors debug ; edge-to-edge + `safeDrawingPadding` (barres système, clavier) ; `seedDemo` si intent demo (debug) ; `FoteliTheme { FoteliApp(vm) }`. |
 | `data/Database.kt` | Room v5. Entités `Settings` (id=1, classe, hachages PIN/secours, essais, mode libre…), `Student` (prénom, `look` ROBOT/NAME/PHOTO, `robot`, `photo`), `Workshop` (titre, `image`, compétences, caméra avant, actif, `archived`, `template` = modèle jamais montré aux enfants), `Trace` (élève, atelier ou null = Souvenirs, fichier, **copie** des compétences, date, `period` 1-5). `Settings.period` : 0 = auto. `FoteliDao` (`workshops()` exclut les modèles, `templates()`). Migrations manuelles 1→2→3→4→5 (jamais destructives). |
 | `data/Periods.kt` | Périodes P1-P5 déduites du mois (ou forcées dans Réglages), même règle en SQL pour la migration. |
 | `data/PhotoQuality.kt` | Photo sombre (luminosité moyenne) ou floue (variance du laplacien), seuils de calibration en constantes. |
@@ -85,6 +85,6 @@ Polices : `res/font/` (OFL, licences dans `licences/`).
 
 - **Publié : 0.9.0**. 0.10 (cadrage, flou/luminosité) et 0.11 (archiver, modèles, périodes) codées sur `claude/project-thread-ro9ti7`, compilation à faire au « top » de l'utilisateur. Prochaine : 0.12 (attendre l'utilisateur).
 - Plan : 0.12 « Je raconte » (option dans Réglages, gros bouton micro, analyse RGPD à mettre à jour avant : permission micro) ; 0.13 planches d'export (à définir avec l'utilisateur d'abord : titre, compétences, cadrage, disposition ; sortie Imprimer/PDF).
-- Mis de côté : file « À valider », consignes sonores, partage d'ateliers, photo prise par l'enseignant pour un élève, détection du code de verrouillage ; ensuite : montée du Compose BOM, edge-to-edge, mode sombre.
+- Mis de côté : file « À valider », consignes sonores, partage d'ateliers, photo prise par l'enseignant pour un élève, détection du code de verrouillage ; ensuite : montée du Compose BOM, mode sombre.
 - À faire par l'utilisateur : ajouter les secrets de signature ; tester sur la tablette (mode classe, caméra, sauvegarde/restauration) ; démarches RGPD (DPD, note aux familles).
 - Maquette d'interface de référence (autre conversation) : https://claude.ai/artifact/XzkoTJZQVjjWXZM41ZxWkj

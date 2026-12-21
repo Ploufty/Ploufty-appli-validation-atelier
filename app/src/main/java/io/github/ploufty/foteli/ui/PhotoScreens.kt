@@ -114,7 +114,7 @@ fun ChildCameraScreen(
             // Pas avec la caméra avant : l'aperçu est en miroir, le modèle ne le serait pas.
             val model = workshop?.takeIf { !front }?.let { PhotoStore(context.filesDir).imageFile(it.image) }
             if (model != null) {
-                PhotoImage(model, Modifier.fillMaxSize().alpha(MODEL_GHOST_ALPHA), contentScale = ContentScale.Crop)
+                PhotoImage(model, Modifier.fillMaxSize().alpha(MODEL_GHOST_ALPHA), contentScale = ContentScale.Crop, placeholder = false)
             }
         } else {
             NoCameraIcon(Modifier.align(Alignment.Center).size(min(260.dp, maxHeight * 0.45f)))

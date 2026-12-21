@@ -16,6 +16,8 @@ class BackupContent(
     val freeMode: Boolean,
     val freeModeFrontCamera: Boolean,
     val autoCloseTeacher: Boolean,
+    /** Période forcée dans Réglages (0 = automatique). */
+    val period: Int,
     val students: List<Student>,
     val workshops: List<Workshop>,
     val traces: List<Trace>,
@@ -105,6 +107,7 @@ object Backup {
         put("modeLibre", c.freeMode)
         put("modeLibreCameraAvant", c.freeModeFrontCamera)
         put("fermetureAuto", c.autoCloseTeacher)
+        put("periode", c.period)
         put("eleves", JSONArray(c.students.map {
             JSONObject().put("id", it.id).put("prenom", it.firstName).put("representation", it.look.name)
                 .put("robot", it.robot).put("creation", it.createdAt).put("photo", it.photo ?: JSONObject.NULL)
@@ -131,6 +134,7 @@ object Backup {
             freeMode = j.optBoolean("modeLibre"),
             freeModeFrontCamera = j.optBoolean("modeLibreCameraAvant"),
             autoCloseTeacher = j.optBoolean("fermetureAuto", true),
+            period = j.optInt("periode").takeIf { it in Periods.ALL } ?: 0,
             students = objects(j.getJSONArray("eleves")).map {
                 Student(
                     id = it.getLong("id"),
