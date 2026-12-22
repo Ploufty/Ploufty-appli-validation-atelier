@@ -25,7 +25,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -147,10 +146,6 @@ private fun checkQuality(bitmap: Bitmap): PhotoQuality.Issue? {
 }
 
 /**
- * Robot ajouté par l'enseignant : l'image choisie est mise au carré (sans être déformée ni rognée),
- * réduite à 320 px et réenregistrée en PNG, transparence conservée, sans métadonnées.
- */
-/**
  * Décode une image importée à une taille raisonnable : une photo de 50 Mpx entière ferait planter la tablette.
  * Deux lectures : d'abord les dimensions seules, puis l'image réduite (sous-échantillonnage par puissance de 2).
  */
@@ -163,6 +158,10 @@ private fun decodeSampled(open: () -> java.io.InputStream?, maxSide: Int): Bitma
     return open()?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
 }
 
+/**
+ * Robot ajouté par l'enseignant : l'image choisie est mise au carré (sans être déformée ni rognée),
+ * réduite à 320 px et réenregistrée en PNG, transparence conservée, sans métadonnées.
+ */
 fun saveRobotImage(context: Context, uri: android.net.Uri, target: File): Boolean = runCatching {
     val source = decodeSampled({ context.contentResolver.openInputStream(uri) }, 320) ?: return false
     val side = 320

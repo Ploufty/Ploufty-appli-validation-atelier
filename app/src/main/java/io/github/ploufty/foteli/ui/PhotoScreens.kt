@@ -1,12 +1,13 @@
 package io.github.ploufty.foteli.ui
 
-import androidx.compose.animation.core.Spring
+import android.view.Surface
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -53,18 +54,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
-import android.view.Surface
 import io.github.ploufty.foteli.data.PhotoQuality
 import io.github.ploufty.foteli.data.PhotoStore
 import io.github.ploufty.foteli.data.Student
 import io.github.ploufty.foteli.data.Workshop
 import java.io.File
 import kotlinx.coroutines.delay
-
-private val CheckGreen = Green
-
-/** Délai avant que ✅ et ↻ répondent : un double appui sur le déclencheur ne valide pas la photo par erreur. */
-private const val REVIEW_GUARD_MS = 700L
 
 /** Opacité de la photo du modèle sur l'aperçu (réglage : assez visible pour cadrer, assez léger pour voir la scène). */
 private const val MODEL_GHOST_ALPHA = 0.3f
@@ -119,7 +114,7 @@ fun ChildCameraScreen(
         } else {
             NoCameraIcon(Modifier.align(Alignment.Center).size(min(260.dp, maxHeight * 0.45f)))
         }
-        ChildTopBar(student, workshop, state.workshopId == null) { vm.go(Screen.ChooseWorkshop(state.studentId)) }
+        ChildTopBar(student, { vm.go(Screen.ChooseWorkshop(state.studentId)) }) { WorkshopBadge(workshop) }
         if (ready) {
             ShutterButton(shutter, !busy, Modifier.align(Alignment.CenterStart).padding(start = 28.dp), shoot)
             ShutterButton(shutter, !busy, Modifier.align(Alignment.CenterEnd).padding(end = 28.dp), shoot)
@@ -131,12 +126,7 @@ fun ChildCameraScreen(
 
 /** L'enfant regarde sa photo (toucher 4) : ↻ à gauche pour reprendre, ✅ à droite pour garder. */
 @Composable
-fun ReviewScreen(state: Screen.Review, student: Student?, workshop: Workshop?, vm: AppViewModel) {
-    var ready by remember(state) { mutableStateOf(false) }
-    LaunchedEffect(state) {
-        delay(REVIEW_GUARD_MS)
-        ready = true
-    }
+fun ReviewScreen(state: Screen.Review, student: Student?, vm: AppViewModel) {
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
@@ -147,27 +137,28 @@ fun ReviewScreen(state: Screen.Review, student: Student?, workshop: Workshop?, v
             File(state.file),
             Modifier
                 .fillMaxSize()
-                .padding(horizontal = button + 56.dp, vertical = 24.dp),
+                // Au moins 232 dp de marge : le retour et « c'est moi » ne cachent pas la photo.
+                .padding(horizontal = maxOf(button + 56.dp, 232.dp), vertical = 24.dp),
             maxSide = 2048,
             contentScale = ContentScale.Fit,
         )
-        ChildTopBar(student, workshop, state.workshopId == null) { vm.retake(state) }
+        ChildTopBar(student, { vm.retake(state) })
         // Photo sombre ou floue : un pictogramme en haut et ↻ qui grossit doucement. ✅ reste possible.
         val pulse = if (state.issue != null) {
             val t = rememberInfiniteTransition(label = "reprendre")
             t.animateFloat(1f, 1.12f, infiniteRepeatable(tween(650), RepeatMode.Reverse), label = "pulse").value
         } else 1f
         state.issue?.let { IssueBadge(it, Modifier.align(Alignment.TopCenter).padding(top = 24.dp).size(96.dp)) }
-        RoundAction(button, Yellow, ready, "Reprendre la photo", Modifier.align(Alignment.CenterStart).padding(start = 28.dp).scale(pulse), { vm.retake(state) }) {
+        RoundAction(button, Yellow, "Reprendre la photo", Modifier.align(Alignment.CenterStart).padding(start = 28.dp).scale(pulse), { vm.retake(state) }) {
             RetakeIcon(Navy, Modifier.fillMaxSize(0.55f))
         }
-        RoundAction(button, CheckGreen, ready, "Garder la photo", Modifier.align(Alignment.CenterEnd).padding(end = 28.dp), { vm.validate(state) }) {
+        RoundAction(button, Green, "Garder la photo", Modifier.align(Alignment.CenterEnd).padding(end = 28.dp), { vm.validate(state) }) {
             CheckIcon(Color.White, Modifier.fillMaxSize(0.55f))
         }
     }
 }
 
-/** Bravo : grande coche verte à côté du robot de l'enfant, puis retour à l'accueil. */
+/** Bravo : grande coche verte à côté du robot de l'enfant, puis retour seul à l'accueil (un toucher ne l'écourte pas). */
 @Composable
 fun BravoScreen(state: Screen.Bravo, student: Student?, vm: AppViewModel) {
     val grow = remember { Animatable(0.6f) }
@@ -180,8 +171,7 @@ fun BravoScreen(state: Screen.Bravo, student: Student?, vm: AppViewModel) {
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
-            .background(Paper)
-            .clickable { vm.bravoDone(state) },
+            .background(Paper),
         contentAlignment = Alignment.Center,
     ) {
         val big = min(260.dp, maxHeight * 0.5f)
@@ -192,7 +182,7 @@ fun BravoScreen(state: Screen.Bravo, student: Student?, vm: AppViewModel) {
                     .size(big)
                     .scale(grow.value)
                     .clip(CircleShape)
-                    .background(CheckGreen)
+                    .background(Green)
                     .semantics { contentDescription = "Bravo, photo enregistrée" },
                 contentAlignment = Alignment.Center,
             ) { CheckIcon(Color.White, Modifier.fillMaxSize(0.6f)) }
@@ -200,9 +190,9 @@ fun BravoScreen(state: Screen.Bravo, student: Student?, vm: AppViewModel) {
     }
 }
 
-/** En haut à gauche : retour, et rappel « c'est moi » + l'atelier choisi. */
+/** En haut à gauche : retour, rappel « c'est moi », et l'atelier choisi ([extra]). */
 @Composable
-private fun ChildTopBar(student: Student?, workshop: Workshop?, free: Boolean, onBack: () -> Unit) {
+private fun ChildTopBar(student: Student?, onBack: () -> Unit, extra: @Composable () -> Unit = {}) {
     Row(
         Modifier.padding(24.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -210,16 +200,22 @@ private fun ChildTopBar(student: Student?, workshop: Workshop?, free: Boolean, o
     ) {
         BigBackButton(onBack)
         if (student != null) StudentBubble(student, 88.dp)
-        Box(
-            Modifier
-                .size(width = 112.dp, height = 84.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(if (free) Free else Color.White)
-                .border(3.dp, Color.White, RoundedCornerShape(14.dp)),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (workshop != null) WorkshopArt(workshop.image, Modifier.fillMaxSize()) else if (free) FreePhotoIcon(Modifier.fillMaxSize(0.7f))
-        }
+        extra()
+    }
+}
+
+/** Vignette de l'atelier choisi (null = photo libre). */
+@Composable
+private fun WorkshopBadge(workshop: Workshop?) {
+    Box(
+        Modifier
+            .size(width = 112.dp, height = 84.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (workshop == null) Free else Color.White)
+            .border(3.dp, Color.White, RoundedCornerShape(14.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (workshop != null) WorkshopArt(workshop.image, Modifier.fillMaxSize()) else FreePhotoIcon(Modifier.fillMaxSize(0.7f))
     }
 }
 
@@ -249,7 +245,6 @@ private fun ShutterButton(size: Dp, enabled: Boolean, modifier: Modifier, onClic
 private fun RoundAction(
     size: Dp,
     color: Color,
-    enabled: Boolean,
     description: String,
     modifier: Modifier,
     onClick: () -> Unit,
@@ -258,10 +253,9 @@ private fun RoundAction(
     Box(
         modifier
             .size(size)
-            .alpha(if (enabled) 1f else 0.6f)
             .clip(CircleShape)
             .background(color)
-            .clickable(enabled = enabled, onClick = onClick)
+            .clickable(onClick = onClick)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) { icon() }

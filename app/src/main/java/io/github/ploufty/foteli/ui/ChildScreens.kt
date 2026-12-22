@@ -1,9 +1,17 @@
 package io.github.ploufty.foteli.ui
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,27 +19,24 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.runtime.getValue
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
@@ -42,16 +47,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.geometry.Offset
 import io.github.ploufty.foteli.data.Student
 import io.github.ploufty.foteli.data.StudentLook
 import io.github.ploufty.foteli.data.Workshop
 
 private const val LONG_PRESS_MS = 3_000L
+
+/** Côté du coin caché (en haut à droite) qui ouvre l'accès enseignant. */
+private val TEACHER_CORNER = 96.dp
 
 /** Accueil enfant : la grille des élèves, qui tient toujours sur un seul écran. */
 @Composable
@@ -59,7 +62,25 @@ fun HomeScreen(students: List<Student>, canPlay: Boolean, vm: AppViewModel) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(Paper),
+            .background(Paper)
+            // Accès enseignant : appui long de 3 s dans le coin haut droit, invisible pour les enfants.
+            // Écouté sur tout l'écran : la carte d'élève placée sous ce coin reste touchable.
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false).position
+                    val corner = TEACHER_CORNER.toPx()
+                    if (down.x < size.width - corner || down.y > corner) return@awaitEachGesture
+                    // null = 3 s écoulées. Un doigt levé ou un geste interrompu avant n'ouvre rien.
+                    val ended = withTimeoutOrNull(LONG_PRESS_MS) {
+                        waitForUpOrCancellation()
+                        true
+                    }
+                    if (ended == null) {
+                        vm.teacherAccessHelpSeen()
+                        vm.go(Screen.PinEntry)
+                    }
+                }
+            },
     ) {
         if (students.isEmpty()) {
             Text(
@@ -78,22 +99,12 @@ fun HomeScreen(students: List<Student>, canPlay: Boolean, vm: AppViewModel) {
         }
         // Première arrivée sur l'accueil après la création de la classe : l'enseignant apprend le geste caché.
         if (!vm.teacherAccessKnown) TeacherAccessTip { vm.teacherAccessHelpSeen() }
-        // Accès enseignant : appui long de 3 s dans le coin haut droit, invisible pour les enfants.
+        // Repère pour le lecteur d'écran ; ne capte aucun toucher.
         Box(
             Modifier
                 .align(Alignment.TopEnd)
-                .size(96.dp)
-                .semantics { contentDescription = "Espace enseignant : appui long de 3 secondes" }
-                .pointerInput(Unit) {
-                    awaitEachGesture {
-                        awaitFirstDown(requireUnconsumed = false)
-                        val released = withTimeoutOrNull(LONG_PRESS_MS) { waitForUpOrCancellation() }
-                        if (released == null) {
-                            vm.teacherAccessHelpSeen()
-                            vm.go(Screen.PinEntry)
-                        }
-                    }
-                },
+                .size(TEACHER_CORNER)
+                .semantics { contentDescription = "Espace enseignant : appui long de 3 secondes" },
         )
     }
 }
@@ -190,10 +201,13 @@ private fun StudentCard(student: Student, enabled: Boolean, modifier: Modifier, 
         contentAlignment = Alignment.Center,
     ) {
         val face = min(maxWidth, maxHeight * 0.72f)
+        val nameWidth = maxWidth
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             StudentFace(student, face)
             if (student.look != StudentLook.NAME) {
-                Text(student.firstName, color = Navy, fontFamily = TitleFont, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                // Un prénom long (« Maximilien ») rétrécit au lieu d'être coupé quand la classe est nombreuse.
+                val nameSize = (nameWidth.value / student.firstName.length.coerceAtLeast(1) * 1.65f).coerceAtMost(22f).sp
+                Text(student.firstName, color = Navy, fontFamily = TitleFont, fontSize = nameSize, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
         }
     }
@@ -250,9 +264,11 @@ fun ChooseWorkshopScreen(student: Student?, workshops: List<Workshop>, freeMode:
                             val m = Modifier.weight(1f, fill = false).fillMaxHeight().aspectRatio(1.05f)
                             val w = cards[index]
                             if (w != null) {
-                                WorkshopCard(w, m) { vm.go(Screen.Camera(sid, w.id)) }
+                                ChoiceCard(w.title, w.title, Color.White, m, { vm.go(Screen.Camera(sid, w.id)) }) { WorkshopArt(w.image, it) }
                             } else {
-                                FreeCard(m) { vm.go(Screen.Camera(sid, null)) }
+                                ChoiceCard("Photo libre", "Photo libre · Souvenirs", FreeSoft, m, { vm.go(Screen.Camera(sid, null)) }) {
+                                    Box(it.background(Free), contentAlignment = Alignment.Center) { FreePhotoIcon(Modifier.fillMaxSize(0.6f)) }
+                                }
                             }
                         }
                     }
@@ -262,50 +278,26 @@ fun ChooseWorkshopScreen(student: Student?, workshops: List<Workshop>, freeMode:
     }
 }
 
+/** Grosse carte à toucher : une image, et son nom en petit pour l'adulte. */
 @Composable
-private fun WorkshopCard(workshop: Workshop, modifier: Modifier, onClick: () -> Unit) {
+private fun ChoiceCard(description: String, label: String, color: Color, modifier: Modifier, onClick: () -> Unit, picture: @Composable (Modifier) -> Unit) {
     Column(
         modifier
             .shadow(4.dp, RoundedCornerShape(24.dp))
             .clip(RoundedCornerShape(24.dp))
-            .background(Color.White)
+            .background(color)
             .clickable(onClick = onClick)
-            .semantics { contentDescription = workshop.title }
+            .semantics { contentDescription = description }
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        WorkshopArt(
-            workshop.image,
+        picture(
             Modifier
                 .fillMaxWidth()
                 .weight(1f)
                 .clip(RoundedCornerShape(16.dp)),
         )
-        Text(workshop.title, color = Ink3, fontSize = 15.sp, maxLines = 1)
-    }
-}
-
-@Composable
-private fun FreeCard(modifier: Modifier, onClick: () -> Unit) {
-    Column(
-        modifier
-            .shadow(4.dp, RoundedCornerShape(24.dp))
-            .clip(RoundedCornerShape(24.dp))
-            .background(FreeSoft)
-            .clickable(onClick = onClick)
-            .semantics { contentDescription = "Photo libre" }
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .clip(RoundedCornerShape(16.dp))
-                .background(Free),
-            contentAlignment = Alignment.Center,
-        ) { FreePhotoIcon(Modifier.fillMaxSize(0.6f)) }
-        Text("Photo libre · Souvenirs", color = Ink3, fontSize = 15.sp, maxLines = 1)
+        Text(label, color = Ink3, fontSize = 15.sp, maxLines = 1)
     }
 }
 

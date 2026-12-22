@@ -60,14 +60,14 @@ Application Android (**Foteli**, ex « ABC – Bilan Photo ») : les élèves de
 | `data/Backup.kt` | ZIP (stocké) dans le flux chiffré : `donnees.json` + `photos/`, `modeles/`, `avatars/`, `visages/`. Noms validés, limites anti-bombe ZIP. Jamais le PIN. |
 | `security/Security.kt` | `Secrets` (PBKDF2 salé), `PinRules` (4 chiffres, PIN faibles refusés, blocage 1/5/15 min), `RescueCode` (8 chiffres). |
 | `security/BackupPassword.kt` | Mot de passe de sauvegarde chiffré par une clé AndroidKeyStore. |
-| `ui/AppViewModel.kt` | État global : `sealed Screen` (navigation), flux settings/students/workshops/traces, minuteries (1 min enfant, 5 min enseignant), PIN, classe, ateliers, photos/traces, sauvegarde/restauration, avatars ajoutés, préférences (`SharedPreferences "foteli-preferences"` : niveaux, écran allumé, aides vues, date de sauvegarde, `robot_suivant`), `seedDemo`. |
+| `ui/AppViewModel.kt` | État global : `sealed Screen` (navigation ; `InChildSpace` / `InTeacherSpace`), touchers ignorés 0,7 s après un changement d'écran enfant (`ignoreTouches`), défilement retrouvé (`scrollOf`), flux settings/students/workshops/traces, minuteries (1 min enfant, 5 min enseignant), PIN, classe, ateliers, photos/traces, sauvegarde/restauration, avatars ajoutés, préférences (`SharedPreferences "foteli-preferences"` : niveaux, écran allumé, aides vues, date de sauvegarde, `robot_suivant`), `seedDemo`. |
 | `ui/FoteliApp.kt` | Routage des écrans, autorisation caméra (`LocalCameraAccess`), mode classe (`LocalClassMode`), surcouche caméra enseignant. |
 | `ui/Theme.kt` | **Palette « Lagon sobre »** (jetons `Paper`, `Field`, `Line`, `Edge`, `Navy`=encre, `Muted`, `Blue`=action #0F766E, `Green`=garder, `Yellow`=refaire, `Free`, `Red`=danger, `Note`…, domaines `DomLan…DomViv`), polices `TitleFont` (Fredoka) / `BodyFont` (Atkinson Hyperlegible), composants `StudentFace`, `PrimaryButton`, `SecondaryButton`, `DangerButton`, `DangerZone`, `BigBackButton`, `Chip` (≥ 48 dp). |
 | `ui/AccessScreens.kt` | Bienvenue (créer / restaurer), clavier PIN adaptatif, code de secours, nom de classe, saisie PIN / secours. |
 | `ui/ChildScreens.kt` | Accueil (grille, lune, coin caché 3 s, explication unique de l'accès enseignant), choix d'atelier, `StudentBubble`. |
-| `ui/PhotoScreens.kt` | Caméra enfant (2 déclencheurs, photo du modèle en transparence), vérification ✅/↻ (garde de 0,7 s ; photo sombre/floue : pictogramme + ↻ qui pulse), bravo, caméra enseignant en surcouche (avant/arrière). |
+| `ui/PhotoScreens.kt` | Caméra enfant (2 déclencheurs, photo du modèle en transparence), vérification ✅/↻ (photo sombre/floue : pictogramme + ↻ qui pulse), bravo, caméra enseignant en surcouche (avant/arrière). |
 | `ui/Camera.kt` | CameraX (`CameraPreview`, `takePhoto` : réencodage sans EXIF, 2048 px max), `saveRobotImage` / `saveFaceImage` (décodage sous-échantillonné), `PhotoImage` (cache LRU). |
-| `ui/TeacherScreens.kt` | Cadre enseignant (barre d'onglets, bandeaux caméra / sauvegarde / conservation, tap = fermer le clavier), Classe, fiche élève (avatar / photo / prénom), ajout groupé, Réglages, panneau Avatars. |
+| `ui/TeacherScreens.kt` | Cadre enseignant (barre d'onglets, bandeau caméra partout, rappels sauvegarde / conservation sur l'onglet Classe, tap = fermer le clavier), briques communes (`PanelTitle`, `BackTitle`, `CardGrid`, `NoteBanner`, `card()`, `plural`), Classe, fiche élève (avatar / photo / prénom), ajout groupé, Réglages, panneau Avatars. |
 | `ui/WorkshopScreens.kt` | Liste des ateliers (cartes, activer, dupliquer, archiver, garder comme modèle), « Mes modèles d'ateliers », « Ateliers archivés ». |
 | `ui/WorkshopEditor.kt` | Éditeur d'atelier en 2 colonnes (≥ 900 dp et ≥ 480 dp de haut, sinon empilé) ; recherche / parcourir / déjà utilisées ; `DomainTag`. |
 | `ui/TracesScreens.kt` | Onglet Photos : Suivi (tableau), Par atelier (filtres), Par élève, photo en grand + suppression. |
@@ -83,7 +83,7 @@ Polices : `res/font/` (OFL, licences dans `licences/`).
 
 ## État (décembre 2026)
 
-- **Publié : 0.9.0**. 0.10 (cadrage, flou/luminosité) et 0.11 (archiver, modèles, périodes) codées sur `claude/project-thread-ro9ti7`, compilation à faire au « top » de l'utilisateur. Prochaine : 0.12 (attendre l'utilisateur).
+- **Publié : 0.11.0**. 0.11.1 (ergonomie et nettoyage) codée sur `claude/project-thread-07dga9`, compilation à faire au « top » de l'utilisateur. 0.12 (audio) reportée par l'utilisateur.
 - Plan : 0.12 « Je raconte » (option dans Réglages, gros bouton micro, analyse RGPD à mettre à jour avant : permission micro) ; 0.13 planches d'export (à définir avec l'utilisateur d'abord : titre, compétences, cadrage, disposition ; sortie Imprimer/PDF).
 - Mis de côté : file « À valider », consignes sonores, partage d'ateliers, photo prise par l'enseignant pour un élève, détection du code de verrouillage ; ensuite : montée du Compose BOM, mode sombre.
 - À faire par l'utilisateur : ajouter les secrets de signature ; tester sur la tablette (mode classe, caméra, sauvegarde/restauration) ; démarches RGPD (DPD, note aux familles).

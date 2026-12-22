@@ -2,11 +2,6 @@ package io.github.ploufty.foteli.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import io.github.ploufty.foteli.R
-import io.github.ploufty.foteli.data.PhotoStore
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -20,6 +15,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import io.github.ploufty.foteli.R
+import io.github.ploufty.foteli.data.PhotoStore
 
 /** Robots dessinés (secours) : 9 couleurs × 4 formes de tête, plus yeux, antenne, bouche, oreilles. */
 data class RobotSpec(

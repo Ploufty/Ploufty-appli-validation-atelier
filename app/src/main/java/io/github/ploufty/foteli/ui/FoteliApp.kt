@@ -62,10 +62,7 @@ fun FoteliApp(vm: AppViewModel) {
         },
     )
     // Premier passage dans l'espace enseignant (fin du premier lancement) : Android demande l'autorisation une fois.
-    val inTeacherSpace = vm.screen.let {
-        it is Screen.Teacher || it is Screen.EditStudent || it is Screen.EditWorkshop || it == Screen.BulkAdd ||
-            it is Screen.WorkshopPhotos || it is Screen.StudentPhotos || it is Screen.PhotoView || it == Screen.Help
-    }
+    val inTeacherSpace = vm.screen is Screen.InTeacherSpace
     LaunchedEffect(inTeacherSpace) {
         if (inTeacherSpace && !allowed && !asked) {
             asked = true
@@ -86,8 +83,9 @@ fun FoteliApp(vm: AppViewModel) {
                 .pointerInput(Unit) {
                     awaitPointerEventScope {
                         while (true) {
-                            awaitPointerEvent(PointerEventPass.Initial)
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
                             vm.touch()
+                            if (vm.ignoreTouches()) event.changes.forEach { it.consume() }
                         }
                     }
                 },
@@ -95,7 +93,7 @@ fun FoteliApp(vm: AppViewModel) {
             when (val s = vm.screen) {
                 Screen.Loading -> Unit
                 Screen.Welcome -> WelcomeScreen(vm)
-            is Screen.Restore -> RestoreScreen(s, vm)
+                is Screen.Restore -> RestoreScreen(s, vm)
                 is Screen.ChoosePin -> ChoosePinScreen(s, vm)
                 is Screen.ConfirmPin -> ConfirmPinScreen(s, vm)
                 is Screen.ShowRescue -> ShowRescueScreen(s, vm)
@@ -114,7 +112,7 @@ fun FoteliApp(vm: AppViewModel) {
                         vm = vm,
                     )
                 }
-                is Screen.Review -> ReviewScreen(s, students.firstOrNull { it.id == s.studentId }, workshops.firstOrNull { it.id == s.workshopId }, vm)
+                is Screen.Review -> ReviewScreen(s, students.firstOrNull { it.id == s.studentId }, vm)
                 is Screen.Bravo -> BravoScreen(s, students.firstOrNull { it.id == s.studentId }, vm)
                 Screen.PinEntry -> PinEntryScreen(settings, vm)
                 Screen.RescueEntry -> RescueEntryScreen(settings, vm)

@@ -10,7 +10,9 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,6 +43,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -48,9 +51,9 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.platform.LocalContext
 import io.github.ploufty.foteli.data.ImageKeys
 import io.github.ploufty.foteli.data.Periods
 import io.github.ploufty.foteli.data.Settings
@@ -107,20 +110,25 @@ fun TeacherFrame(settings: Settings?, tab: TeacherTab?, vm: AppViewModel, scroll
                     .clip(RoundedCornerShape(10.dp))
                     .background(Yellow)
                     .clickable { vm.go(Screen.Home) }
+                    .heightIn(min = 48.dp)
                     .padding(horizontal = 16.dp, vertical = 10.dp),
+                contentAlignment = Alignment.Center,
             ) { Text("Mode élève", color = Navy, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
         }
         if (scroll) {
             Column(
                 Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(vm.scrollOf(vm.screen) ?: rememberScrollState())
                     .padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 CameraBanner()
-                BackupReminder(vm)
-                RetentionReminder(vm)
+                // Rappels sur l'onglet d'arrivée seulement : ailleurs, ils repoussaient le contenu.
+                if (vm.screen == Screen.Teacher(TeacherTab.CLASS)) {
+                    BackupReminder(vm)
+                    RetentionReminder(vm)
+                }
                 content()
             }
         } else {
@@ -143,16 +151,8 @@ fun TeacherFrame(settings: Settings?, tab: TeacherTab?, vm: AppViewModel, scroll
 private fun CameraBanner() {
     val access = LocalCameraAccess.current
     if (access.allowed) return
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(Note)
-            .border(1.dp, NoteLine, RoundedCornerShape(12.dp))
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text("L’appareil photo n’est pas autorisé", color = Navy, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+    NoteBanner {
+        PanelTitle("L’appareil photo n’est pas autorisé")
         Hint("Sans lui, les enfants ne peuvent pas prendre de photos (l’accueil affiche la lune). Foteli n’utilise l’appareil photo que dans l’appli : les photos ne vont jamais dans la galerie.")
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             PrimaryButton("Autoriser l’appareil photo", access.request)
@@ -161,29 +161,38 @@ private fun CameraBanner() {
     }
 }
 
-/** « 1 photo », « 3 photos ». */
-internal fun photos(n: Int) = if (n > 1) "$n photos" else "$n photo"
+/** « 1 élève », « 3 élèves ». */
+internal fun plural(n: Int, word: String) = if (n > 1) "$n ${word}s" else "$n $word"
+
+internal fun photos(n: Int) = plural(n, "photo")
+
+/** Bandeau jaune : un conseil ou un rappel à l'enseignant. */
+@Composable
+internal fun NoteBanner(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(Note)
+            .border(1.dp, NoteLine, RoundedCornerShape(12.dp))
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        content = content,
+    )
+}
 
 @Composable
-private fun TabButton(text: String, selected: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
+private fun TabButton(text: String, selected: Boolean, onClick: () -> Unit) {
     Box(
         Modifier
             .clip(RoundedCornerShape(10.dp))
             .background(if (selected) Color.White else Color.Transparent)
-            .clickable(enabled = enabled, onClick = onClick)
+            .clickable(onClick = onClick)
             .heightIn(min = 48.dp)
             .padding(horizontal = 14.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text,
-            color = when {
-                selected -> Navy
-                enabled -> OnBar
-                else -> Color(0xFF8FA9A6)
-            },
-            fontWeight = FontWeight.Bold,
-            fontSize = 16.sp,
-        )
+        Text(text, color = if (selected) Navy else OnBar, fontWeight = FontWeight.Bold, fontSize = 16.sp)
     }
 }
 
@@ -194,13 +203,41 @@ internal fun Heading(text: String) = Text(text, color = Navy, fontFamily = Title
 internal fun Hint(text: String) = Text(text, color = Muted, fontSize = 15.sp)
 
 @Composable
+internal fun PanelTitle(text: String, modifier: Modifier = Modifier) = Text(text, color = Navy, fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = modifier)
+
+/** Titre d'un écran ouvert depuis un onglet : retour à gauche, action principale à droite ([trailing]). */
+@Composable
+internal fun BackTitle(back: String, title: String, onBack: () -> Unit, trailing: @Composable RowScope.() -> Unit = {}) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        SecondaryButton("← $back", onBack)
+        Heading(title)
+        trailing()
+    }
+}
+
+/** Encadré blanc de l'espace enseignant. */
+internal fun Modifier.card() = this
+    .clip(RoundedCornerShape(14.dp))
+    .background(Color.White)
+    .border(1.dp, Line, RoundedCornerShape(14.dp))
+
+/** Grille de [columns] colonnes égales ; la dernière ligne garde la même largeur de case. */
+@Composable
+internal fun <T> CardGrid(items: List<T>, columns: Int, gap: Dp = 12.dp, cell: @Composable (T, Modifier) -> Unit) {
+    items.chunked(columns).forEach { line ->
+        Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+            line.forEach { cell(it, Modifier.weight(1f)) }
+            repeat(columns - line.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+}
+
+@Composable
 internal fun WhitePanel(content: @Composable () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(Color.White)
-            .border(1.dp, Line, RoundedCornerShape(14.dp))
+            .card()
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) { content() }
@@ -219,29 +256,21 @@ fun ClassTab(students: List<Student>, traces: List<Trace>, vm: AppViewModel) {
     if (students.isEmpty()) {
         Hint("Commencez par « Ajouter plusieurs élèves » : un prénom par ligne, un avatar est attribué automatiquement à chacun.")
     }
-    students.chunked(3).forEach { row ->
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            row.forEach { s ->
-                Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color.White)
-                        .border(1.dp, Line, RoundedCornerShape(14.dp))
-                        .clickable { vm.go(Screen.EditStudent(s.id)) }
-                        .padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    StudentFace(s, 56.dp)
-                    Column(Modifier.weight(1f)) {
-                        Text(s.firstName, color = Navy, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        Hint("${when (s.look) { StudentLook.ROBOT -> "avatar"; StudentLook.PHOTO -> "photo"; StudentLook.NAME -> "prénom en grand" }} · ${photos(traces.count { it.studentId == s.id })}")
-                    }
-                    Text("Modifier", color = Blue, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                }
+    CardGrid(students, 3) { s, m ->
+        Row(
+            modifier = m
+                .card()
+                .clickable { vm.go(Screen.EditStudent(s.id)) }
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            StudentFace(s, 56.dp)
+            Column(Modifier.weight(1f)) {
+                Text(s.firstName, color = Navy, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Hint("${when (s.look) { StudentLook.ROBOT -> "avatar"; StudentLook.PHOTO -> "photo"; StudentLook.NAME -> "prénom en grand" }} · ${photos(traces.count { it.studentId == s.id })}")
             }
-            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+            Text("Modifier", color = Blue, fontWeight = FontWeight.Bold, fontSize = 15.sp)
         }
     }
 }
@@ -264,9 +293,14 @@ fun EditStudentScreen(student: Student?, traces: List<Trace>, vm: AppViewModel) 
         }
     }
 
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        SecondaryButton("← Classe", { vm.go(Screen.Teacher(TeacherTab.CLASS)) })
-        Heading(if (student == null) "Ajouter un élève" else "Modifier ${student.firstName}")
+    BackTitle("Classe", if (student == null) "Ajouter un élève" else "Modifier ${student.firstName}", { vm.go(Screen.Teacher(TeacherTab.CLASS)) }) {
+        Spacer(Modifier.weight(1f))
+        // En haut : visible sans faire défiler tous les avatars.
+        PrimaryButton(
+            "Enregistrer",
+            { vm.saveStudent(student?.id, name, look, robot, photo) },
+            enabled = name.isNotBlank() && (look != StudentLook.PHOTO || photo != null),
+        )
     }
     WhitePanel {
         OutlinedTextField(
@@ -307,37 +341,25 @@ fun EditStudentScreen(student: Student?, traces: List<Trace>, vm: AppViewModel) 
         }
         if (look == StudentLook.ROBOT) {
             Text("Choisir un avatar (ceux déjà donnés sont grisés)", color = Navy, fontWeight = FontWeight.Bold)
-            ((0 until Robots.COUNT) + vm.customRobots).chunked(8).forEach { line ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    line.forEach { i ->
-                        val available = i in free
-                        Box(
-                            Modifier
-                                .weight(1f)
-                                .aspectRatio(1f)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (robot == i) ActionSoft else Field)
-                                .border(2.dp, if (robot == i) Blue else Color.Transparent, RoundedCornerShape(10.dp))
-                                .clickable(enabled = available) { robot = i }
-                                .padding(4.dp),
-                        ) {
-                            RobotAvatar(i, Modifier.fillMaxSize().alpha(if (available) 1f else 0.2f))
-                        }
-                    }
+            CardGrid((0 until Robots.COUNT) + vm.customRobots, 8, gap = 8.dp) { i, m ->
+                val available = i in free
+                Box(
+                    m
+                        .aspectRatio(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (robot == i) ActionSoft else Field)
+                        .border(2.dp, if (robot == i) Blue else Color.Transparent, RoundedCornerShape(10.dp))
+                        .clickable(enabled = available) { robot = i }
+                        .padding(4.dp),
+                ) {
+                    RobotAvatar(i, Modifier.fillMaxSize().alpha(if (available) 1f else 0.2f))
                 }
             }
-        } else if (name.isNotBlank()) {
+        } else if (look == StudentLook.NAME && name.isNotBlank()) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Hint("Aperçu :")
                 StudentFace(Student(firstName = name.trim(), look = StudentLook.NAME, robot = 0), 120.dp)
             }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PrimaryButton(
-                "Enregistrer",
-                { vm.saveStudent(student?.id, name, look, robot, photo) },
-                enabled = name.isNotBlank() && (look != StudentLook.PHOTO || photo != null),
-            )
         }
     }
     if (student != null) {
@@ -350,7 +372,7 @@ fun EditStudentScreen(student: Student?, traces: List<Trace>, vm: AppViewModel) 
                     "Supprimer ${student.firstName} : aucune photo de cet élève pour l’instant. C’est définitif."
                 } else {
                     "Supprimer ${student.firstName} efface aussi ${if (own.size > 1) "ses" else "sa"} ${photos(own.size)}" +
-                        (if (inWorkshops > 0) " (dans $inWorkshops atelier${if (inWorkshops > 1) "s" else ""})" else "") +
+                        (if (inWorkshops > 0) " (dans ${plural(inWorkshops, "atelier")})" else "") +
                         ". C’est définitif."
                 },
                 color = Navy,
@@ -372,10 +394,7 @@ fun EditStudentScreen(student: Student?, traces: List<Trace>, vm: AppViewModel) 
 fun BulkAddScreen(vm: AppViewModel) {
     var text by remember { mutableStateOf("") }
     val count = text.lines().count { it.isNotBlank() }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        SecondaryButton("← Classe", { vm.go(Screen.Teacher(TeacherTab.CLASS)) })
-        Heading("Ajouter plusieurs élèves")
-    }
+    BackTitle("Classe", "Ajouter plusieurs élèves", { vm.go(Screen.Teacher(TeacherTab.CLASS)) })
     WhitePanel {
         OutlinedTextField(
             value = text,
@@ -404,7 +423,7 @@ fun SettingsTab(settings: Settings?, students: List<Student>, workshopCount: Int
     ClassModePanel(vm)
     RobotsPanel(students, vm)
     WhitePanel {
-        Text("Nom de la classe", color = Navy, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        PanelTitle("Nom de la classe")
         Hint("En-tête des extractions de photos et nom des sauvegardes.")
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedTextField(value = className, onValueChange = { className = it }, singleLine = true, modifier = Modifier.width(420.dp))
@@ -413,7 +432,7 @@ fun SettingsTab(settings: Settings?, students: List<Student>, workshopCount: Int
     }
     WhitePanel {
         val auto = settings?.period ?: 0
-        Text("Période en cours : P${Periods.current(auto)}", color = Navy, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        PanelTitle("Période en cours : P${Periods.current(auto)}")
         Hint("Chaque photo est rangée dans une période (P1 à P5). En automatique, Foteli la déduit du mois ; choisissez-la si vos vacances tombent autrement.")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip("Automatique", auto == 0) { vm.setPeriod(0) }
@@ -423,7 +442,7 @@ fun SettingsTab(settings: Settings?, students: List<Student>, workshopCount: Int
     WhitePanel {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Mode libre (Souvenirs)", color = Navy, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                PanelTitle("Mode libre (Souvenirs)")
                 Hint("Ajoute une carte « Photo libre » pour les enfants : ils photographient ce qu’ils veulent, sans compétence. Pensez à le désactiver pendant les séances d’ateliers.")
                 Hint("Souvenirs déjà pris : ${photos(traces.count { it.workshopId == null })}.")
             }
@@ -440,7 +459,7 @@ fun SettingsTab(settings: Settings?, students: List<Student>, workshopCount: Int
     WhitePanel {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Fermeture automatique de l’espace enseignant", color = Navy, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                PanelTitle("Fermeture automatique de l’espace enseignant")
                 Hint("Retour au mode élève après 5 minutes sans action.")
             }
             Switch(checked = settings?.autoCloseTeacher != false, onCheckedChange = { vm.setAutoClose(it) })
@@ -452,8 +471,8 @@ fun SettingsTab(settings: Settings?, students: List<Student>, workshopCount: Int
     var error by remember { mutableStateOf<String?>(null) }
     DangerZone {
         Text(
-            "Tout effacer supprime toute la classe : ${students.size} élève${if (students.size > 1) "s" else ""}, " +
-                "$workshopCount atelier${if (workshopCount > 1) "s" else ""} et ${photos(traces.size)}. " +
+            "Tout effacer supprime toute la classe : ${plural(students.size, "élève")}, " +
+                "${plural(workshopCount, "atelier")} et ${photos(traces.size)}. " +
                 "Le code PIN et les réglages sont conservés. Rien ne pourra être récupéré sans sauvegarde.",
             color = Navy,
             fontSize = 16.sp,
@@ -491,25 +510,16 @@ fun SettingsTab(settings: Settings?, students: List<Student>, workshopCount: Int
 private fun RobotsPanel(students: List<Student>, vm: AppViewModel) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(50)) { vm.importRobots(it) }
     WhitePanel {
-        Text("Avatars", color = Navy, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        PanelTitle("Avatars")
         Hint("${Robots.COUNT} avatars intégrés + ${vm.customRobots.size} ajouté${if (vm.customRobots.size > 1) "s" else ""}. Conseil : images carrées en PNG, fond transparent, un avatar par image.")
         PrimaryButton("+ Ajouter des avatars (images de la tablette)", {
             picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         })
         val used = students.filter { it.look == StudentLook.ROBOT }.map { it.robot }.toSet()
-        vm.customRobots.chunked(8).forEach { line ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                line.forEach { id ->
-                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        RobotAvatar(id, Modifier.fillMaxWidth().aspectRatio(1f))
-                        if (id in used) {
-                            Hint("donné")
-                        } else {
-                            SecondaryButton("Retirer", { vm.deleteRobot(id) })
-                        }
-                    }
-                }
-                repeat(8 - line.size) { Spacer(Modifier.weight(1f)) }
+        CardGrid(vm.customRobots, 8, gap = 8.dp) { id, m ->
+            Column(m, horizontalAlignment = Alignment.CenterHorizontally) {
+                RobotAvatar(id, Modifier.fillMaxWidth().aspectRatio(1f))
+                if (id in used) Hint("donné") else SecondaryButton("Retirer", { vm.deleteRobot(id) })
             }
         }
     }

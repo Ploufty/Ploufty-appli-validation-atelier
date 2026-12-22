@@ -69,7 +69,7 @@ fun rememberClassMode(vm: AppViewModel): ClassMode {
 fun ClassModePanel(vm: AppViewModel) {
     val mode = LocalClassMode.current
     WhitePanel {
-        Text("Mode classe", color = Navy, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        PanelTitle("Mode classe")
         if (mode.active) {
             Hint("Actif : les enfants ne peuvent pas sortir de Foteli.")
             SecondaryButton("🔓 Quitter le mode classe", mode.stop)

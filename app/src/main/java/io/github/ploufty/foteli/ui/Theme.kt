@@ -8,8 +8,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,22 +20,22 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
-import io.github.ploufty.foteli.R
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.platform.LocalContext
+import io.github.ploufty.foteli.R
 import io.github.ploufty.foteli.data.PhotoStore
 import io.github.ploufty.foteli.data.Student
 import io.github.ploufty.foteli.data.StudentLook
@@ -56,7 +56,6 @@ val ActionSoft = Color(0xFFDCEFED)
 val ActionDark = Color(0xFF0B5C56)
 val Green = Color(0xFF1B7A47)       // garder
 val Yellow = Color(0xFFF6C453)      // refaire
-val YellowInk = Color(0xFF2A2100)
 val Free = Color(0xFF6D4FC7)        // mode libre
 val FreeSoft = Color(0xFFEEE9FB)
 val Red = Color(0xFFB3261E)         // danger (espace enseignant seulement)
@@ -147,12 +146,12 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
 }
 
 @Composable
-fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    OutlinedButton(onClick = onClick, modifier = modifier) { Text(text, fontSize = 16.sp) }
+fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    OutlinedButton(onClick = onClick, enabled = enabled, modifier = modifier) { Text(text, fontSize = 16.sp) }
 }
 
 @Composable
-fun DangerButton(text: String, onClick: () -> Unit, enabled: Boolean) {
+fun DangerButton(text: String, onClick: () -> Unit, enabled: Boolean = true) {
     Button(
         onClick = onClick,
         enabled = enabled,

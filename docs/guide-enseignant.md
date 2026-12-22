@@ -45,7 +45,7 @@ Ce guide est aussi affiché dans l'appli : bouton « ? » de l'espace enseignant
 ## Sauvegarder et restaurer
 - Réglages › Sauvegarde : la première fois, choisissez le mot de passe de sauvegarde et notez-le à côté du code de secours.
 - « Sauvegarder ma classe » : choisissez l'emplacement (clé USB, dossier de la tablette). Le fichier est chiffré et ne se relit que dans Foteli.
-- Un rappel s'affiche après 14 jours sans sauvegarde. Foteli ne sauvegarde jamais tout seul.
+- Un rappel s'affiche sur l'onglet Classe après 14 jours sans sauvegarde. Foteli ne sauvegarde jamais tout seul.
 - Restaurer : Réglages › « Restaurer une sauvegarde », ou « Restaurer une sauvegarde » sur l'écran de bienvenue d'une nouvelle tablette (vous choisissez ensuite un nouveau code PIN).
 
 ## Questions fréquentes

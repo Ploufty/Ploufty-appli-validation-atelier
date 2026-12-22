@@ -87,7 +87,7 @@ Prise en main pas à pas. Pour l'aide courte affichée dans l'appli (bouton « ?
 ## 8. Sauvegarder et restaurer
 - **Première fois** : Réglages › Sauvegarde, choisir le **mot de passe de sauvegarde** (8 caractères minimum). Notez-le à côté du code de secours : sans lui, les sauvegardes sont illisibles.
 - **Sauvegarder** : « Sauvegarder ma classe », puis choisir l'emplacement (clé USB, dossier de la tablette). Le fichier `.foteli` est chiffré et ne s'ouvre que dans Foteli.
-- **Rappel** : un bandeau s'affiche après 14 jours sans sauvegarde. Foteli ne sauvegarde jamais tout seul.
+- **Rappel** : un bandeau s'affiche sur l'onglet Classe après 14 jours sans sauvegarde. Foteli ne sauvegarde jamais tout seul.
 - **Restaurer** : Réglages › « Restaurer une sauvegarde », ou depuis l'écran de bienvenue d'une nouvelle tablette. Il faut le mot de passe, puis une confirmation, et tout est remplacé. Le PIN n'est jamais dans la sauvegarde.
 
 ## 9. Confidentialité et fin d'année

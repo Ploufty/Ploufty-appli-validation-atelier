@@ -2,10 +2,8 @@ package io.github.ploufty.foteli.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +22,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -40,6 +40,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -183,7 +185,8 @@ private fun Keys(keyHeight: Dp, gap: Dp, onKey: (String) -> Unit) {
                             .size(width = keyHeight * 1.35f, height = keyHeight)
                             .clip(RoundedCornerShape(14.dp))
                             .background(if (key.isEmpty()) Color.Transparent else Color.White.copy(alpha = 0.14f))
-                            .clickable(enabled = key.isNotEmpty()) { onKey(key) },
+                            .clickable(enabled = key.isNotEmpty()) { onKey(key) }
+                            .semantics { if (key == "⌫") contentDescription = "Effacer le dernier chiffre" },
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(key, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
@@ -196,7 +199,7 @@ private fun Keys(keyHeight: Dp, gap: Dp, onKey: (String) -> Unit) {
 
 /** Affiche un compte à rebours à la place du clavier tant que l'accès est bloqué. */
 @Composable
-private fun LockedOrPad(settings: Settings?, title: String, content: @Composable () -> Unit) {
+private fun LockedOrPad(settings: Settings?, title: String, vm: AppViewModel, content: @Composable () -> Unit) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -209,6 +212,7 @@ private fun LockedOrPad(settings: Settings?, title: String, content: @Composable
         AdultScreen {
             Title(title)
             Body("Trop d’essais. Réessayez dans ${(lockedUntil - now + 999) / 1000} s.", ErrorPink)
+            Link("Retour à l’accueil") { vm.go(Screen.Home) }
         }
     } else {
         content()
@@ -283,7 +287,7 @@ fun ClassNameScreen(vm: AppViewModel) = AdultScreen {
 // ---------- Accès enseignant ----------
 
 @Composable
-fun PinEntryScreen(settings: Settings?, vm: AppViewModel) = LockedOrPad(settings, "Code enseignant") {
+fun PinEntryScreen(settings: Settings?, vm: AppViewModel) = LockedOrPad(settings, "Code enseignant", vm) {
     val scope = rememberCoroutineScope()
     var error by remember { mutableStateOf<String?>(null) }
     PinPad(
@@ -299,7 +303,7 @@ fun PinEntryScreen(settings: Settings?, vm: AppViewModel) = LockedOrPad(settings
 }
 
 @Composable
-fun RescueEntryScreen(settings: Settings?, vm: AppViewModel) = LockedOrPad(settings, "Code de secours") {
+fun RescueEntryScreen(settings: Settings?, vm: AppViewModel) = LockedOrPad(settings, "Code de secours", vm) {
     val scope = rememberCoroutineScope()
     var error by remember { mutableStateOf<String?>(null) }
     PinPad(

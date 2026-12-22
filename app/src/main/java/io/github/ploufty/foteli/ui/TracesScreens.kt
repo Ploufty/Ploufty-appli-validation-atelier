@@ -1,19 +1,21 @@
 package io.github.ploufty.foteli.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -26,11 +28,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -60,16 +63,19 @@ private fun Thumb(trace: Trace, size: Dp, vm: AppViewModel, onClick: () -> Unit)
     )
 }
 
+/** Carte d'une ligne, même hauteur avec ou sans vignette. */
 @Composable
-private fun CardBox(modifier: Modifier, onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
-    Box(
+private fun RowCard(modifier: Modifier, onClick: (() -> Unit)? = null, content: @Composable RowScope.() -> Unit) {
+    Row(
         modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(Color.White)
-            .border(1.dp, Line, RoundedCornerShape(14.dp))
+            .card()
             .let { if (onClick != null) it.clickable(onClick = onClick) else it }
-            .padding(12.dp),
-    ) { content() }
+            .padding(12.dp)
+            .heightIn(min = 72.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        content = content,
+    )
 }
 
 // ---------- Onglet Photos ----------
@@ -87,62 +93,53 @@ fun PhotosTab(students: List<Student>, workshops: List<Workshop>, allTraces: Lis
         Chip("Toute l’année", vm.photosPeriod == 0) { vm.photosPeriod = 0 }
         Periods.ALL.forEach { p -> Chip("P$p", vm.photosPeriod == p) { vm.photosPeriod = p } }
     }
-    if (traces.isEmpty()) Hint("Aucune photo pour l’instant. Les photos validées par les enfants apparaîtront ici.")
+    if (traces.isEmpty()) {
+        Hint(
+            if (allTraces.isEmpty()) "Aucune photo pour l’instant. Les photos validées par les enfants apparaîtront ici."
+            else "Aucune photo en P${vm.photosPeriod}. Touchez « Toute l’année » pour revoir les autres.",
+        )
+    }
 
     if (vm.photosView == PhotosView.BOARD) {
         Board(students, workshops.filter { it.active }, traces, vm)
     } else if (vm.photosView == PhotosView.WORKSHOP) {
         // Ateliers actifs d'abord, puis les autres, les archivés, puis Souvenirs.
         val rows: List<Workshop?> = workshops.sortedWith(compareBy<Workshop>({ !it.active }, { it.archived })) + listOf(null)
-        rows.chunked(3).forEach { line ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                line.forEach { w ->
-                    val own = traces.filter { it.workshopId == w?.id }
-                    val kids = own.map { it.studentId }.distinct().size
-                    CardBox(Modifier.weight(1f), onClick = { vm.go(Screen.WorkshopPhotos(w?.id)) }) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Box(
-                                Modifier
-                                    .size(width = 96.dp, height = 72.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(Free),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                if (w != null) WorkshopArt(w.image, Modifier.fillMaxSize()) else FreePhotoIcon(Modifier.fillMaxSize(0.7f))
-                            }
-                            Column(Modifier.weight(1f)) {
-                                Text(w?.title ?: SOUVENIRS, color = Navy, fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 2)
-                                Text(
-                                    "$kids/${students.size} élève${if (students.size > 1) "s" else ""} · ${photos(own.size)}",
-                                    color = if (w != null && kids < students.size) Navy else Green,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp,
-                                )
-                                if (w != null && !w.active) Hint(if (w.archived) "archivé" else "inactif")
-                            }
-                        }
-                    }
+        CardGrid(rows, 3) { w, m ->
+            val own = traces.filter { it.workshopId == w?.id }
+            val kids = own.map { it.studentId }.distinct().size
+            RowCard(m, onClick = { vm.go(Screen.WorkshopPhotos(w?.id)) }) {
+                Box(
+                    Modifier
+                        .size(width = 96.dp, height = 72.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Free),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (w != null) WorkshopArt(w.image, Modifier.fillMaxSize()) else FreePhotoIcon(Modifier.fillMaxSize(0.7f))
                 }
-                repeat(3 - line.size) { Spacer(Modifier.weight(1f)) }
+                Column(Modifier.weight(1f)) {
+                    Text(w?.title ?: SOUVENIRS, color = Navy, fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 2)
+                    Text(
+                        "$kids/${plural(students.size, "élève")} · ${photos(own.size)}",
+                        color = if (w != null && kids < students.size) Navy else Green,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                    )
+                    if (w != null && !w.active) Hint(if (w.archived) "archivé" else "inactif")
+                }
             }
         }
     } else {
-        students.chunked(3).forEach { line ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                line.forEach { s ->
-                    val own = traces.filter { it.studentId == s.id }
-                    CardBox(Modifier.weight(1f), onClick = { vm.go(Screen.StudentPhotos(s.id)) }) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            StudentFace(s, 56.dp)
-                            Column(Modifier.weight(1f)) {
-                                Text(s.firstName, color = Navy, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                                Hint(photos(own.size))
-                            }
-                            own.firstOrNull()?.let { Thumb(it, 64.dp, vm) { vm.go(Screen.StudentPhotos(s.id)) } }
-                        }
-                    }
+        CardGrid(students, 3) { s, m ->
+            val own = traces.filter { it.studentId == s.id }
+            RowCard(m, onClick = { vm.go(Screen.StudentPhotos(s.id)) }) {
+                StudentFace(s, 56.dp)
+                Column(Modifier.weight(1f)) {
+                    Text(s.firstName, color = Navy, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Hint(photos(own.size))
                 }
-                repeat(3 - line.size) { Spacer(Modifier.weight(1f)) }
+                own.firstOrNull()?.let { Thumb(it, 64.dp, vm) { vm.go(Screen.StudentPhotos(s.id)) } }
             }
         }
     }
@@ -179,7 +176,7 @@ private fun Board(students: List<Student>, active: List<Workshop>, traces: List<
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     WorkshopArt(w.image, Modifier.size(width = 72.dp, height = 54.dp).clip(RoundedCornerShape(8.dp)))
-                    Text(w.title, color = Navy, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 2)
+                    Text(w.title, color = Navy, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 2, textAlign = TextAlign.Center)
                     Hint("${done[w.id]?.size ?: 0}/${students.size}")
                 }
             }
@@ -220,7 +217,7 @@ private fun Board(students: List<Student>, active: List<Workshop>, traces: List<
                         if (n > 0) {
                             Text(if (n > 1) "✓ $n" else "✓", color = Green, fontWeight = FontWeight.Bold, fontSize = 20.sp)
                         } else {
-                            Text("—", color = Edge, fontSize = 20.sp)
+                            Text("—", color = Muted, fontSize = 20.sp)
                         }
                     }
                 }
@@ -242,7 +239,7 @@ fun WorkshopPhotosScreen(state: Screen.WorkshopPhotos, students: List<Student>, 
         if (vm.photosPeriod != 0) Chip("P${vm.photosPeriod}", true) { vm.photosPeriod = 0 }
         Spacer(Modifier.weight(1f))
         Text(
-            "$kids/${students.size} élève${if (students.size > 1) "s" else ""} ${if (kids > 1) "sont passés" else "est passé"}",
+            "$kids/${plural(students.size, "élève")} ${if (kids > 1) "sont passés" else "est passé"}",
             color = Navy,
             fontWeight = FontWeight.Bold,
             fontSize = 18.sp,
@@ -258,24 +255,25 @@ fun WorkshopPhotosScreen(state: Screen.WorkshopPhotos, students: List<Student>, 
         PassFilter.DONE -> students.filter { it.id in passed }
     }
     if (shown.isEmpty()) Hint(if (filter == PassFilter.NOT_YET) "Tous les élèves sont passés." else "Personne pour l’instant.")
-    shown.chunked(2).forEach { line ->
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            line.forEach { s ->
-                val mine = own.filter { it.studentId == s.id }
-                CardBox(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        StudentFace(s, 48.dp)
-                        Text(s.firstName, color = Navy, fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.size(width = 110.dp, height = 24.dp))
-                        if (mine.isEmpty()) {
-                            Text("— pas encore", color = Muted, fontSize = 15.sp)
-                        } else {
-                            mine.take(4).forEach { t -> Thumb(t, 72.dp, vm) { vm.go(Screen.PhotoView(t.id, state)) } }
-                            if (mine.size > 4) Hint("+${mine.size - 4}")
-                        }
-                    }
-                }
+    CardGrid(shown, 2) { s, m ->
+        val mine = own.filter { it.studentId == s.id }
+        RowCard(m) {
+            StudentFace(s, 48.dp)
+            Text(
+                s.firstName,
+                color = Navy,
+                fontWeight = FontWeight.Bold,
+                fontSize = 17.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.width(110.dp),
+            )
+            if (mine.isEmpty()) {
+                Text("— pas encore", color = Muted, fontSize = 15.sp)
+            } else {
+                mine.take(4).forEach { t -> Thumb(t, 72.dp, vm) { vm.go(Screen.PhotoView(t.id, state)) } }
+                if (mine.size > 4) Hint("+${mine.size - 4}")
             }
-            repeat(2 - line.size) { Spacer(Modifier.weight(1f)) }
         }
     }
 }
@@ -295,7 +293,7 @@ fun StudentPhotosScreen(state: Screen.StudentPhotos, student: Student?, workshop
     // Groupé par atelier, l'atelier de la photo la plus récente d'abord.
     own.groupBy { it.workshopId }.forEach { (wid, list) ->
         WhitePanel {
-            Text(workshops.firstOrNull { it.id == wid }?.title ?: SOUVENIRS, color = Navy, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            PanelTitle(workshops.firstOrNull { it.id == wid }?.title ?: SOUVENIRS)
             list.chunked(6).forEach { line ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     line.forEach { t ->
@@ -345,7 +343,7 @@ fun PhotoViewScreen(state: Screen.PhotoView, trace: Trace?, student: Student?, w
                     if (student != null) StudentFace(student, 56.dp)
                     Text(student?.firstName.orEmpty(), color = Navy, fontWeight = FontWeight.Bold, fontSize = 20.sp)
                 }
-                Text(title, color = Navy, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                PanelTitle(title)
                 Hint(fullFormat.format(Date(trace.takenAt)) + if (trace.period in Periods.ALL) " · P${trace.period}" else "")
                 // Compétences au moment de la photo (Q4), même si l'atelier a changé depuis.
                 trace.competencies.forEach { id ->
@@ -358,7 +356,7 @@ fun PhotoViewScreen(state: Screen.PhotoView, trace: Trace?, student: Student?, w
             }
             DangerZone {
                 if (!confirm) {
-                    DangerButton("Supprimer cette photo", { confirm = true }, enabled = true)
+                    DangerButton("Supprimer cette photo", { confirm = true })
                 } else {
                     Text(
                         "Supprimer cette photo de ${student?.firstName.orEmpty()} ($title, ${dayFormat.format(Date(trace.takenAt))}) ? Elle sera effacée de la tablette.",
@@ -366,7 +364,7 @@ fun PhotoViewScreen(state: Screen.PhotoView, trace: Trace?, student: Student?, w
                         fontSize = 16.sp,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        DangerButton("Supprimer", { vm.deleteTrace(trace, state.back) }, enabled = true)
+                        DangerButton("Supprimer", { vm.deleteTrace(trace, state.back) })
                         SecondaryButton("Annuler", { confirm = false })
                     }
                 }
