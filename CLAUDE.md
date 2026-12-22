@@ -41,8 +41,8 @@ Application Android (**Foteli**, ex « ABC – Bilan Photo ») : les élèves de
 - Actions figées par SHA de commit (commentaire `# vN`). Pour un nouveau SHA : `git ls-remote https://github.com/<owner>/<repo> 'refs/tags/vN^{}'` (`gh api` est refusé sur les dépôts tiers).
 - Signature : secrets `FOTELI_KEYSTORE_BASE64`, `FOTELI_KEYSTORE_PASSWORD`, `FOTELI_KEY_ALIAS` (`foteli`), `FOTELI_KEY_PASSWORD`. **Pas encore ajoutés par l'utilisateur** : APK « -test » signée par une clé de debug par exécution, d'où une désinstallation (et une perte de données) à chaque mise à jour.
 - APK stable : https://github.com/Ploufty/Ploufty-appli-validation-atelier/releases/latest/download/foteli.apk
-- **Captures de démonstration** (build debug uniquement) : `am start ... --ez demo true --es screen <cible>`. La classe démo (`seedDemo` dans `AppViewModel`) compte 12 élèves, PIN 1234, 4 ateliers et des photos dessinées. Cibles : `teacher`, `edit`, `workshops`, `edit-workshop`, `search`, `choose`, `camera` (donne une photo du modèle au 1er atelier : repère de cadrage), `review`, `review-blurry`, `bravo`, `pin`, `photos`, `photos-board`, `photos-workshop`, `photo`, `astuce` (sans cible : accueil). Les captures attendues sont listées dans le corps de la Release du workflow.
-- Version : `app/build.gradle.kts` (`versionCode` / `versionName`), à incrémenter à chaque version. Tâche `copyReferentiel` : embarque `references/referentiel-competences.csv` et `docs/guide-enseignant.md` comme assets.
+- **Captures de démonstration** (build debug uniquement) : `am start ... --ez demo true --es screen <cible>`. La classe démo (`seedDemo` dans `AppViewModel`) compte 12 élèves, PIN 1234, 4 ateliers et des photos dessinées. Cibles : `teacher`, `edit`, `workshops`, `edit-workshop`, `search`, `choose`, `camera` (donne une photo du modèle au 1er atelier : repère de cadrage), `review`, `review-blurry`, `bravo`, `pin`, `photos`, `photos-board`, `photos-workshop`, `photo`, `wiki`, `astuce` (sans cible : accueil). Les captures attendues sont listées dans le corps de la Release du workflow.
+- Version : `app/build.gradle.kts` (`versionCode` / `versionName`), à incrémenter à chaque version. Tâche `copyReferentiel` : embarque `references/referentiel-competences.csv` et `docs/wiki.md` comme assets.
 - Outils Python dans le conteneur : utiliser `/usr/local/bin/python3 -m pip install pillow fonttools py7zr` si besoin (le `pip` par défaut vise un autre Python).
 
 ## Carte du code (`app/src/main/java/io/github/ploufty/foteli/`)
@@ -74,11 +74,12 @@ Application Android (**Foteli**, ex « ABC – Bilan Photo ») : les élèves de
 | `ui/BackupScreens.kt` | Panneau Sauvegarde, mot de passe, rappel 14 jours, écran de restauration. |
 | `ui/PrivacyScreens.kt` | Panneau Confidentialité, effacement des photos de plus d'un an, rappel de fin d'année. |
 | `ui/ClassMode.kt` | Mode classe (`startLockTask`), écran allumé, panneau Réglages. |
-| `ui/HelpScreen.kt` | Aide « ? » : affiche l'asset `guide-enseignant.md` (`##` = rubrique, `-` = point). |
+| `data/Wiki.kt` | Lecture de `docs/wiki.md` (pages, points, sous-points ; pas de tableau) et recherche. |
+| `ui/HelpScreen.kt` | Wiki « ? » : sommaire et recherche à gauche, page à droite (empilé sous 700 dp). |
 | `ui/Robots.kt` | 32 avatars illustrés (`res/drawable-nodpi/robot_00..31.png`, 320 px), avatars ajoutés (n° ≥ 100, fichiers), robots dessinés de secours (n° 32-35). |
 | `ui/WorkshopArt.kt` | Illustrations d'ateliers dessinées (puzzle, kapla…), `FreePhotoIcon`. |
 
-Tests unitaires (`app/src/test/`) : sécurité et robots, référentiel et recherche, `PhotoStore`, `BackupCrypto`.
+Tests unitaires (`app/src/test/`) : sécurité et robots, référentiel et recherche, `PhotoStore`, `BackupCrypto`, `Wiki`.
 Polices : `res/font/` (OFL, licences dans `licences/`).
 
 ## État (décembre 2026)
