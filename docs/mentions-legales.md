@@ -1,9 +1,9 @@
 # Mentions légales et données personnelles
 
-Ce texte est aussi affiché dans l'appli : Réglages › Confidentialité. Il décrit la version qui suit la 0.11.0. Les passages [À COMPLÉTER] sont à remplir avant diffusion.
+Ce texte est aussi affiché dans l'appli : Réglages › Confidentialité. Il décrit la version 0.11.1. Les passages [À COMPLÉTER] sont à remplir avant diffusion.
 
 ## Éditeur
-- Foteli est édité par Ploufty, à titre non professionnel [À COMPLÉTER : confirmer, ou indiquer nom, adresse et téléphone].
+- Foteli est édité par Ploufty, à titre non professionnel.
 - Contact : [À COMPLÉTER : adresse électronique]. N'y envoyez jamais de photo ni de prénom d'élève.
 - Foteli n'est pas une application officielle du ministère de l'Éducation nationale.
 
@@ -39,7 +39,7 @@ Ce texte est aussi affiché dans l'appli : Réglages › Confidentialité. Il d�
 - Seule sortie possible : la sauvegarde que l'enseignant crée. Le fichier est chiffré et va là où l'enseignant le range. Choisissez une clé USB ou l'ordinateur de l'école, pas un cloud personnel.
 
 ## Combien de temps
-- L'année scolaire en cours. Foteli n'efface rien tout seul : un rappel s'affiche en fin d'année et pour les photos de plus d'un an.
+- L'année scolaire en cours : effacez la classe au plus tard le dernier jour de l'année scolaire. Foteli n'efface rien tout seul : un rappel s'affiche en fin d'année et pour les photos de plus d'un an.
 - « Tout effacer » supprime les élèves, les ateliers, les photos, les avatars ajoutés et le nom de la classe. Le code PIN et les réglages restent.
 - Les fichiers de sauvegarde ne sont pas effacés par Foteli : supprimez-les aussi.
 

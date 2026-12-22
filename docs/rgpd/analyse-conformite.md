@@ -76,7 +76,7 @@ R1, R2 et R4 sont faites. Les points relevés dans la 0.11 sont au § 7.
 > - **Données** : le prénom de votre enfant, un avatar (ou sa photo si vous l'autorisez), les photos de ses réalisations, leur date et les compétences travaillées.
 > - **Où** : sur la tablette de la classe, et dans une sauvegarde chiffrée conservée par l'école. Rien n'est publié ni envoyé sur Internet.
 > - **Qui y a accès** : l'enseignant(e) de la classe.
-> - **Durée** : l'année scolaire ; tout est effacé au plus tard le … .
+> - **Durée** : l'année scolaire ; tout est effacé au plus tard le dernier jour de l'année scolaire.
 > - **Base légale** : mission d'intérêt public d'enseignement (article 6.1.e du RGPD).
 > - **Vos droits** : voir, corriger ou faire effacer ces données, en limiter l'usage, ou vous opposer à leur utilisation pour une raison liée à la situation de votre enfant. Adressez-vous à l'enseignant(e) ou à la direction de l'école.
 > - **Responsable du traitement** : IA-DASEN de …, adresse … . **Délégué à la protection des données** : … (adresse électronique du DPD académique).
@@ -109,11 +109,10 @@ R1, R2 et R4 sont faites. Les points relevés dans la 0.11 sont au § 7.
 | 11 | Avant « Je raconte » (audio) : refaire cette analyse, la voix étant une nouvelle donnée. | Projet |
 
 ## 8. Informations à compléter
-- Éditeur : rester sous le nom « Ploufty » ou donner l'identité complète. La LCEN (art. 1-1) permet à un éditeur **non professionnel** de ne publier que son hébergeur, si celui-ci connaît son identité.
-- Adresse électronique de contact.
-- École, département (IA-DASEN) et son adresse, adresse du DPD académique.
+- Éditeur (décidé le 22/12/2026) : rester sous le nom « Ploufty », tant que l'appli est non professionnelle. La LCEN (art. 1-1) permet à un éditeur **non professionnel** de ne publier que son hébergeur, si celui-ci connaît son identité.
+- **Reste à fournir avant diffusion** : adresse électronique de contact, créée pour Foteli (elle sera publique).
+- École, département (IA-DASEN) et son adresse, adresse du DPD académique : à remplir dans la note (§ 6) avant de la distribuer.
 - École privée : le responsable du traitement n'est pas l'IA-DASEN ; à préciser avec l'établissement.
-- Date d'effacement de fin d'année.
 
 ## 9. Sources
 - RGPD, articles 13, 17, 20 et 21 : https://www.cnil.fr/fr/reglement-europeen-protection-donnees/chapitre3
