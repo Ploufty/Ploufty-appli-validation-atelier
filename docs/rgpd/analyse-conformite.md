@@ -19,7 +19,7 @@ Mis à jour le 22/12/2026 d'après le code de la 0.11.0. Texte affiché dans l'a
 | Métadonnées | Photos réencodées : ni modèle de tablette, ni position, ni date EXIF. |
 | Sécurité (art. 32) | Espace enseignant protégé par PIN (empreinte PBKDF2, blocage progressif) ; captures d'écran interdites ; sauvegarde Android/Google désactivée ; données sur le stockage chiffré d'Android (utile seulement si la tablette a un code de verrouillage). |
 | Sauvegarde | Fichier unique chiffré (AES-256), mot de passe gardé dans le coffre-fort de clés d'Android, emplacement choisi par l'enseignant. |
-| Effacement (art. 17) | Suppression d'une photo, d'un élève (avec ses photos), d'un atelier, ou de toute la classe (« Tout effacer » ; limites : § 7, points 2 et 3). |
+| Effacement (art. 17) | Suppression d'une photo, d'un élève (avec ses photos), d'un atelier, ou de toute la classe (« Tout effacer » ; les sauvegardes restent : § 7, point 3). |
 | Transparence du code | Code source public : auditable par le DPD ou le RSSI. |
 
 ## 3. Ce qu'il faut encore faire
@@ -50,7 +50,7 @@ R1, R2 et R4 sont faites. Les points relevés dans la 0.11 sont au § 7.
 | Tablette perdue ou volée | Élevée (photos d'enfants) | Données privées de l'appli, chiffrement Android si la tablette a un code, PIN Foteli | Imposer un code de verrouillage sur la tablette (procédure mode classe) |
 | Enfant qui accède à l'espace enseignant | Faible | Geste caché + PIN + blocage | — |
 | Fichier de sauvegarde égaré | Moyenne | Chiffré AES-256, mot de passe | Conseiller une clé USB rangée à l'école |
-| Conservation trop longue | Moyenne | « Tout effacer », rappels de fin d'année et à un an | Effacer aussi les sauvegardes et les avatars ajoutés |
+| Conservation trop longue | Moyenne | « Tout effacer », rappels de fin d'année et à un an | Supprimer aussi les fichiers de sauvegarde (procédure) |
 | Diffusion non autorisée d'images | Moyenne | Aucune fonction de partage | Rappel dans l'export futur |
 
 ## 5. Fiche pour le registre des traitements (à remplir avec le DPD)
@@ -92,9 +92,9 @@ R1, R2 et R4 sont faites. Les points relevés dans la 0.11 sont au § 7.
 ### Dans l'appli
 | # | Constat (vérifié dans le code) | Amélioration | Priorité |
 |---|---|---|---|
-| 1 | Une sauvegarde ouverte mais non restaurée laisse ses photos **déchiffrées** dans le cache privé de l'appli (`cacheDir/restauration`), même après « Tout effacer ». | Vider ce dossier au retour, au démarrage et dans « Tout effacer ». | Haute |
-| 2 | « Tout effacer » ne supprime pas les **avatars ajoutés** (qui peuvent être des photos d'enfants) ni le nom de la classe. | Les effacer aussi, ou le dire dans la zone rouge. | Haute |
-| 3 | Les fichiers de sauvegarde survivent à l'effacement et contiennent toute la classe. | Le rappeler après « Tout effacer ». | Haute |
+| 1 | Dans la 0.11.0, une sauvegarde ouverte mais non restaurée laisse ses photos **déchiffrées** dans le cache privé de l'appli (`cacheDir/restauration`). | **Corrigé** pour la version suivante : effacées en quittant l'écran et au démarrage. | Fait, à tester |
+| 2 | Dans la 0.11.0, « Tout effacer » ne supprime ni les **avatars ajoutés** (qui peuvent être des photos d'enfants) ni le nom de la classe. | **Corrigé** pour la version suivante. | Fait, à tester |
+| 3 | Les fichiers de sauvegarde survivent à l'effacement et contiennent toute la classe. | **Averti** dans la zone rouge ; leur suppression reste à faire par l'enseignant. | Fait, à tester |
 | 4 | Le sélecteur de fichiers d'Android peut proposer un **cloud** (Drive…) comme emplacement de sauvegarde. | Avertir avant d'enregistrer : clé USB ou ordinateur de l'école. | Moyenne |
 | 5 | Répondre à une demande d'accès : pas d'export des photos d'un élève. | R3, avec les planches. | Moyenne |
 | 6 | Rien ne vérifie que la tablette a un code de verrouillage. | Rappel dans Réglages. | Moyenne |

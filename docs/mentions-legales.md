@@ -1,6 +1,6 @@
 # Mentions légales et données personnelles
 
-Ce texte est aussi affiché dans l'appli : Réglages › Confidentialité. Il décrit la version 0.11. Les passages [À COMPLÉTER] sont à remplir avant diffusion.
+Ce texte est aussi affiché dans l'appli : Réglages › Confidentialité. Il décrit la version qui suit la 0.11.0. Les passages [À COMPLÉTER] sont à remplir avant diffusion.
 
 ## Éditeur
 - Foteli est édité par Ploufty, à titre non professionnel [À COMPLÉTER : confirmer, ou indiquer nom, adresse et téléphone].
@@ -40,7 +40,7 @@ Ce texte est aussi affiché dans l'appli : Réglages › Confidentialité. Il d�
 
 ## Combien de temps
 - L'année scolaire en cours. Foteli n'efface rien tout seul : un rappel s'affiche en fin d'année et pour les photos de plus d'un an.
-- « Tout effacer » supprime les élèves, les ateliers et les photos. Les avatars ajoutés, le nom de la classe et les réglages restent : retirez les avatars dans Réglages › Avatars.
+- « Tout effacer » supprime les élèves, les ateliers, les photos, les avatars ajoutés et le nom de la classe. Le code PIN et les réglages restent.
 - Les fichiers de sauvegarde ne sont pas effacés par Foteli : supprimez-les aussi.
 
 ## Droits des familles

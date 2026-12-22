@@ -95,7 +95,7 @@ Règles communes :
 | une photo | — | l'élève, l'atelier |
 | un élève | toutes ses photos | les ateliers ; son robot redevient disponible |
 | un atelier | toutes ses photos | les élèves ; les compétences (référentiel) |
-| tout (« Tout effacer ») | élèves, ateliers, photos, nom de classe | PIN et code de secours, réglages ; le référentiel |
+| tout (« Tout effacer ») | élèves, ateliers, photos, avatars ajoutés, nom de classe | PIN et code de secours, réglages ; le référentiel |
 | l'appli (désinstallation) | **tout** | les sauvegardes déjà copiées ailleurs |
 
 **Désactiver** un atelier ne supprime rien : il disparaît seulement côté enfants.

@@ -453,8 +453,13 @@ fun SettingsTab(settings: Settings?, students: List<Student>, workshopCount: Int
     DangerZone {
         Text(
             "Tout effacer supprime toute la classe : ${students.size} élève${if (students.size > 1) "s" else ""}, " +
-                "$workshopCount atelier${if (workshopCount > 1) "s" else ""} et ${photos(traces.size)}. " +
-                "Le code PIN et les réglages sont conservés. Rien ne pourra être récupéré sans sauvegarde.",
+                "$workshopCount atelier${if (workshopCount > 1) "s" else ""} et ${photos(traces.size)}, " +
+                "avec les avatars ajoutés et le nom de la classe. Le code PIN et les réglages sont conservés. Rien ne pourra être récupéré sans sauvegarde.",
+            color = Navy,
+            fontSize = 16.sp,
+        )
+        Text(
+            "Vos fichiers de sauvegarde ne sont pas effacés : ils contiennent les photos des élèves. Supprimez vous-même ceux qui ne servent plus.",
             color = Navy,
             fontSize = 16.sp,
         )

@@ -108,9 +108,9 @@ class PhotoStore(root: File) {
         staging.deleteRecursively()
     }
 
-    /** « Tout effacer » : plus aucune photo sur la tablette. */
+    /** « Tout effacer » : plus aucune photo ni avatar ajouté dans Foteli. */
     fun deleteAll() {
-        listOf(pending, photos, models, faces).forEach { dir -> dir.listFiles()?.forEach { it.delete() } }
+        listOf(pending, photos, models, faces, robots).forEach { dir -> dir.listFiles()?.forEach { it.delete() } }
     }
 
     private fun moveTo(file: File, dir: File): String? {
