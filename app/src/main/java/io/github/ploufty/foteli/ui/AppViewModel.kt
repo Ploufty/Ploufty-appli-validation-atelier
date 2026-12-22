@@ -192,6 +192,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private val restoreStaging get() = File(getApplication<Application>().cacheDir, "restauration")
 
+    /** Restauration abandonnée : ses photos déchiffrées ne restent pas sur la tablette. */
+    private fun dropPendingRestore() {
+        pendingRestore = null
+        restoreStaging.deleteRecursively()
+    }
+
     fun setBackupPassword(password: String) {
         backupPassword.save(password)
         hasBackupPassword = true
@@ -240,6 +246,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Ouvre la sauvegarde avec son mot de passe ; rien n'est remplacé avant la confirmation. */
     suspend fun readBackup(state: Screen.Restore, password: String): Result<BackupContent> {
         backupBusy = true
+        pendingRestore = null
         return try {
             val content = withContext(Dispatchers.IO) {
                 val input = getApplication<Application>().contentResolver.openInputStream(android.net.Uri.parse(state.uri))
@@ -255,6 +262,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         } catch (e: Exception) {
             Result.failure(Exception("Lecture impossible : ${e.message ?: "erreur inconnue"}."))
         } finally {
+            // Lecture ratée, ou écran quitté pendant la lecture.
+            if (pendingRestore == null) dropPendingRestore()
             backupBusy = false
         }
     }
@@ -308,7 +317,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     init {
         viewModelScope.launch {
             // Une photo jamais validée (appli fermée en cours de route) ne survit pas.
-            withContext(Dispatchers.IO) { photos.clearPending() }
+            // De même pour une restauration jamais confirmée.
+            withContext(Dispatchers.IO) {
+                photos.clearPending()
+                restoreStaging.deleteRecursively()
+            }
             customRobots = withContext(Dispatchers.IO) { photos.customRobotIds() }
             val s = dao.settingsNow()
             if (screen == Screen.Loading) {
@@ -369,6 +382,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // Une photo non validée est effacée immédiatement (↻, retour, inactivité) : docs/v0/donnees.md § 7.
         val previous = screen
         if (previous is Screen.Review && target !is Screen.Bravo) File(previous.file).delete()
+        // Jamais pendant une lecture ou une restauration en cours : elles nettoient elles-mêmes à la fin.
+        if (previous is Screen.Restore && !backupBusy) dropPendingRestore()
         if (target == Screen.Home) {
             photos.clearPending()
             scrolls.clear()
@@ -669,13 +684,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setFreeModeFrontCamera(front: Boolean) = updateSettings { it.copy(freeModeFrontCamera = front) }
 
-    /** « Tout effacer » : élèves, ateliers et photos sont supprimés ; PIN, code de secours et réglages restent. */
+    /** « Tout effacer » : élèves, ateliers, photos, avatars ajoutés et nom de classe ; PIN, code de secours et réglages restent. */
     fun wipeClass() {
         viewModelScope.launch {
             dao.deleteAllTraces()
             dao.deleteAllStudents()
             dao.deleteAllWorkshops()
+            dao.settingsNow()?.let { dao.saveSettings(it.copy(className = "")) }
             withContext(Dispatchers.IO) { photos.deleteAll() }
+            customRobots = emptyList()
             go(Screen.Teacher(TeacherTab.CLASS))
         }
     }
@@ -860,6 +877,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     "photo" -> Screen.PhotoView(dao.tracesNow().first().id, Screen.WorkshopPhotos(ws.first().id))
                     "pin" -> Screen.PinEntry
                     "wiki" -> Screen.Help
+                    "settings" -> Screen.Teacher(TeacherTab.SETTINGS)
                     else -> Screen.Home
                 },
             )

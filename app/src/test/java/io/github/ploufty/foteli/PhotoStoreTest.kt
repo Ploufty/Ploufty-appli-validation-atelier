@@ -53,8 +53,10 @@ class PhotoStoreTest {
     fun wipeErasesEveryPhoto() {
         val photo = store.photo(store.keepPhoto(store.newPending().apply { writeText("p") })!!)
         val model = store.imageFile(store.keepImage(ImageKeys.PENDING + store.newPending().apply { writeText("m") }.name))!!
+        val robot = store.robotFile(100).apply { writeText("r") }
         store.deleteAll()
         assertFalse(photo.exists())
         assertFalse(model.exists())
+        assertFalse(robot.exists())
     }
 }

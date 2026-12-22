@@ -41,7 +41,7 @@ Application Android (**Foteli**, ex « ABC – Bilan Photo ») : les élèves de
 - Actions figées par SHA de commit (commentaire `# vN`). Pour un nouveau SHA : `git ls-remote https://github.com/<owner>/<repo> 'refs/tags/vN^{}'` (`gh api` est refusé sur les dépôts tiers).
 - Signature : secrets `FOTELI_KEYSTORE_BASE64`, `FOTELI_KEYSTORE_PASSWORD`, `FOTELI_KEY_ALIAS` (`foteli`), `FOTELI_KEY_PASSWORD`. **Pas encore ajoutés par l'utilisateur** : APK « -test » signée par une clé de debug par exécution, d'où une désinstallation (et une perte de données) à chaque mise à jour.
 - APK stable : https://github.com/Ploufty/Ploufty-appli-validation-atelier/releases/latest/download/foteli.apk
-- **Captures de démonstration** (build debug uniquement) : `am start ... --ez demo true --es screen <cible>`. La classe démo (`seedDemo` dans `AppViewModel`) compte 12 élèves, PIN 1234, 4 ateliers et des photos dessinées. Cibles : `teacher`, `edit`, `workshops`, `edit-workshop`, `search`, `choose`, `camera` (donne une photo du modèle au 1er atelier : repère de cadrage), `review`, `review-blurry`, `bravo`, `pin`, `photos`, `photos-board`, `photos-workshop`, `photo`, `wiki`, `astuce` (sans cible : accueil). Les captures attendues sont listées dans le corps de la Release du workflow.
+- **Captures de démonstration** (build debug uniquement) : `am start ... --ez demo true --es screen <cible>`. La classe démo (`seedDemo` dans `AppViewModel`) compte 12 élèves, PIN 1234, 4 ateliers et des photos dessinées. Cibles : `teacher`, `edit`, `workshops`, `edit-workshop`, `search`, `choose`, `camera` (donne une photo du modèle au 1er atelier : repère de cadrage), `review`, `review-blurry`, `bravo`, `pin`, `photos`, `photos-board`, `photos-workshop`, `photo`, `wiki`, `settings`, `astuce` (sans cible : accueil). Les captures attendues sont listées dans le corps de la Release du workflow.
 - Version : `app/build.gradle.kts` (`versionCode` / `versionName`), à incrémenter à chaque version. Tâche `copyReferentiel` : embarque `references/referentiel-competences.csv` et `docs/wiki.md` comme assets.
 - Outils Python dans le conteneur : utiliser `/usr/local/bin/python3 -m pip install pillow fonttools py7zr` si besoin (le `pip` par défaut vise un autre Python).
 
@@ -84,7 +84,7 @@ Polices : `res/font/` (OFL, licences dans `licences/`).
 
 ## État (décembre 2026)
 
-- **Publié : 0.11.0**. 0.11.1 (ergonomie et nettoyage) codée sur `claude/project-thread-07dga9`, compilation à faire au « top » de l'utilisateur. 0.12 (audio) reportée par l'utilisateur.
+- **Publié : 0.11.0**. 0.11.1 (ergonomie, nettoyage, wiki, mentions légales) codée sur `claude/project-thread-07dga9`, compilation à faire au « top » de l'utilisateur. 0.12 (audio) reportée par l'utilisateur.
 - Plan : 0.12 « Je raconte » (option dans Réglages, gros bouton micro, analyse RGPD à mettre à jour avant : permission micro) ; 0.13 planches d'export (à définir avec l'utilisateur d'abord : titre, compétences, cadrage, disposition ; sortie Imprimer/PDF).
 - Mis de côté : file « À valider », consignes sonores, partage d'ateliers, photo prise par l'enseignant pour un élève, détection du code de verrouillage ; ensuite : montée du Compose BOM, mode sombre.
 - À faire par l'utilisateur : ajouter les secrets de signature ; tester sur la tablette (mode classe, caméra, sauvegarde/restauration) ; démarches RGPD (DPD, note aux familles).
