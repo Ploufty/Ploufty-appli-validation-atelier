@@ -55,7 +55,7 @@ fun rememberClassMode(vm: AppViewModel): ClassMode {
         start = {
             vm.classModeHelpSeen()
             activity?.startLockTask()
-            vm.go(Screen.Home)
+            vm.leave(Screen.Home)
         },
         stop = { activity?.stopLockTask() },
         openSecuritySettings = {

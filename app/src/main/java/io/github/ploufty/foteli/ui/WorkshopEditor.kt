@@ -1,5 +1,7 @@
 package io.github.ploufty.foteli.ui
 
+import androidx.compose.runtime.SideEffect
+import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -117,10 +119,22 @@ fun EditWorkshopScreen(workshop: Workshop?, workshops: List<Workshop>, traces: L
     var model by remember(workshop) { mutableStateOf(workshop?.image?.takeIf { ImageKeys.isPhoto(it) }) }
     var selected by remember(workshop) { mutableStateOf(workshop?.competencies.orEmpty()) }
     var front by remember(workshop) { mutableStateOf(workshop?.frontCamera ?: false) }
+    val changed = title != workshop?.title.orEmpty() || image != (workshop?.image ?: WorkshopImage.PUZZLE.key) ||
+        selected != workshop?.competencies.orEmpty() || front != (workshop?.frontCamera ?: false)
+    SideEffect { vm.unsavedWorkshop = changed }
+    vm.pendingLeave?.let { target ->
+        AlertDialog(
+            onDismissRequest = { vm.stay() },
+            title = { Text("Quitter sans enregistrer ?") },
+            text = { Text("Les changements de cet atelier seront perdus.", fontSize = 16.sp) },
+            confirmButton = { DangerButton("Quitter sans enregistrer", { vm.go(target) }) },
+            dismissButton = { SecondaryButton("Continuer l’atelier", { vm.stay() }) },
+        )
+    }
     val toggle: (String) -> Unit = { id -> selected = if (id in selected) selected - id else selected + id }
 
     val details: @Composable ColumnScope.() -> Unit = {
-        BackTitle("Ateliers", if (workshop == null) "Nouvel atelier" else "Modifier l’atelier", { vm.go(Screen.Teacher(TeacherTab.WORKSHOPS)) })
+        BackTitle("Ateliers", if (workshop == null) "Nouvel atelier" else "Modifier l’atelier", { vm.leave(Screen.Teacher(TeacherTab.WORKSHOPS)) })
         WorkshopDetails(
             title = title,
             onTitle = { title = it },

@@ -90,17 +90,17 @@ fun TeacherFrame(settings: Settings?, tab: TeacherTab?, vm: AppViewModel, scroll
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            TabButton("Classe", tab == TeacherTab.CLASS) { vm.go(Screen.Teacher(TeacherTab.CLASS)) }
-            TabButton("Ateliers", tab == TeacherTab.WORKSHOPS) { vm.go(Screen.Teacher(TeacherTab.WORKSHOPS)) }
-            TabButton("Photos", tab == TeacherTab.PHOTOS) { vm.go(Screen.Teacher(TeacherTab.PHOTOS)) }
-            TabButton("Réglages", tab == TeacherTab.SETTINGS) { vm.go(Screen.Teacher(TeacherTab.SETTINGS)) }
+            TabButton("Classe", tab == TeacherTab.CLASS) { vm.leave(Screen.Teacher(TeacherTab.CLASS)) }
+            TabButton("Ateliers", tab == TeacherTab.WORKSHOPS) { vm.leave(Screen.Teacher(TeacherTab.WORKSHOPS)) }
+            TabButton("Photos", tab == TeacherTab.PHOTOS) { vm.leave(Screen.Teacher(TeacherTab.PHOTOS)) }
+            TabButton("Réglages", tab == TeacherTab.SETTINGS) { vm.leave(Screen.Teacher(TeacherTab.SETTINGS)) }
             Spacer(Modifier.width(8.dp))
             // Mode classe : la première fois, la marche à suivre (Réglages) ; ensuite, lancé en un geste.
-            TabButton("?", vm.screen == Screen.Help) { vm.go(Screen.Help) }
+            TabButton("?", vm.screen == Screen.Help) { vm.leave(Screen.Help) }
             val classMode = LocalClassMode.current
             if (!classMode.active) {
                 TabButton("🔒 Mode classe", selected = false) {
-                    if (vm.classModeKnown) classMode.start() else vm.go(Screen.Teacher(TeacherTab.SETTINGS))
+                    if (vm.classModeKnown) classMode.start() else vm.leave(Screen.Teacher(TeacherTab.SETTINGS))
                 }
             } else {
                 TabButton("🔓 Quitter le mode classe", selected = false, onClick = classMode.stop)
@@ -109,7 +109,7 @@ fun TeacherFrame(settings: Settings?, tab: TeacherTab?, vm: AppViewModel, scroll
                 Modifier
                     .clip(RoundedCornerShape(10.dp))
                     .background(Yellow)
-                    .clickable { vm.go(Screen.Home) }
+                    .clickable { vm.leave(Screen.Home) }
                     .heightIn(min = 48.dp)
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 contentAlignment = Alignment.Center,

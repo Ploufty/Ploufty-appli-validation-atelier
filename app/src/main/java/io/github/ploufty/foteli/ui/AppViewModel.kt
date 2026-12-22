@@ -340,6 +340,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Vrai juste après un changement d'écran côté enfants : les touchers sont ignorés. */
     fun ignoreTouches() = screen is Screen.InChildSpace && SystemClock.elapsedRealtime() - shownAt < CHILD_TAP_GUARD_MS
 
+    /** Éditeur d'atelier : des changements ne sont pas enregistrés. */
+    var unsavedWorkshop = false
+
+    /** Écran demandé pendant une saisie non enregistrée, en attente de « Quitter sans enregistrer ? ». */
+    var pendingLeave by mutableStateOf<Screen?>(null)
+        private set
+
+    /** Quitter l'écran à la demande de l'enseignant ; [go] quitte sans rien demander. */
+    fun leave(target: Screen) {
+        if (unsavedWorkshop) pendingLeave = target else go(target)
+    }
+
+    fun stay() {
+        touch()
+        pendingLeave = null
+    }
+
     private val scrolls = mutableMapOf<Screen, ScrollState>()
 
     /** Position de défilement des onglets et des listes de photos, retrouvée au retour (null : toujours en haut, comme Réglages). */
@@ -357,6 +374,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             scrolls.clear()
         }
         teacherCamera = null
+        unsavedWorkshop = false
+        pendingLeave = null
         screen = target
     }
 
@@ -371,7 +390,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             is Screen.Camera -> go(Screen.ChooseWorkshop(s.studentId))
             is Screen.Review -> retake(s)
             is Screen.EditStudent, Screen.BulkAdd -> go(Screen.Teacher(TeacherTab.CLASS))
-            is Screen.EditWorkshop -> go(Screen.Teacher(TeacherTab.WORKSHOPS))
+            is Screen.EditWorkshop -> leave(Screen.Teacher(TeacherTab.WORKSHOPS))
             is Screen.WorkshopPhotos, is Screen.StudentPhotos -> go(Screen.Teacher(TeacherTab.PHOTOS))
             is Screen.PhotoView -> go(s.back)
             Screen.Help -> go(Screen.Teacher())

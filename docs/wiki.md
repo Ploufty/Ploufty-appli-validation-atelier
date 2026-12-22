@@ -54,6 +54,7 @@ Prise en main pas à pas. Pour l'aide courte affichée dans l'appli (bouton « ?
   - **Image pour les enfants** : une illustration, ou mieux, **« Photographier le modèle »**.
   - **Caméra des enfants** : arrière (production posée) ou avant (posture, mime).
 - **Enregistrer** : « Enregistrer et activer » (l'atelier apparaît tout de suite chez les enfants), ou « Sans activer » pour le préparer à l'avance.
+- **Quitter sans enregistrer** : si l'atelier a changé, Foteli demande confirmation avant de quitter l'éditeur. Seule la fermeture automatique (5 min sans action) ne demande rien.
 - **Au quotidien** : l'interrupteur de chaque carte active ou désactive l'atelier ; « Tout désactiver » en fin de séance ; « Dupliquer » pour une variante (Puzzle 6 → Puzzle 12).
 - **Plus de 6 cartes actives** : un avertissement s'affiche, parce que les cartes deviennent petites pour les enfants.
 - **Archiver** un atelier terminé : il quitte la liste et ne peut plus être actif, ses photos restent dans le suivi. Il se retrouve dans « Ateliers archivés » (bouton « Afficher ») ; « Désarchiver » ou « Enregistrer et activer » le fait revenir.
