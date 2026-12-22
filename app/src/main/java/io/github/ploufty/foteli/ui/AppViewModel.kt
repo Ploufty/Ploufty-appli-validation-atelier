@@ -89,7 +89,7 @@ sealed interface Screen {
     data class PhotoView(val traceId: Long, val back: Screen) : InTeacherSpace
     /** Restaurer une sauvegarde choisie par l'enseignant ([firstLaunch] : depuis l'écran de bienvenue). */
     data class Restore(val uri: String, val firstLaunch: Boolean) : Screen
-    /** Aide : le guide de l'enseignant (docs/guide-enseignant.md). */
+    /** Wiki de l'enseignant (docs/wiki.md), bouton « ? ». */
     data object Help : InTeacherSpace
 }
 
@@ -859,6 +859,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     "photos-workshop" -> Screen.WorkshopPhotos(ws.first().id)
                     "photo" -> Screen.PhotoView(dao.tracesNow().first().id, Screen.WorkshopPhotos(ws.first().id))
                     "pin" -> Screen.PinEntry
+                    "wiki" -> Screen.Help
                     else -> Screen.Home
                 },
             )

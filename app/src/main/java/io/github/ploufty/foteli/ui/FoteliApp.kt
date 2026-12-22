@@ -128,7 +128,7 @@ fun FoteliApp(vm: AppViewModel) {
                     EditStudentScreen(students.firstOrNull { it.id == s.studentId }, traces, vm)
                 }
                 Screen.BulkAdd -> TeacherFrame(settings, TeacherTab.CLASS, vm) { BulkAddScreen(vm) }
-                Screen.Help -> TeacherFrame(settings, null, vm) { HelpScreen() }
+                Screen.Help -> TeacherFrame(settings, null, vm, scroll = false) { HelpScreen() }
                 is Screen.WorkshopPhotos -> TeacherFrame(settings, TeacherTab.PHOTOS, vm) {
                     WorkshopPhotosScreen(s, students, workshops.firstOrNull { it.id == s.workshopId }, traces, vm)
                 }

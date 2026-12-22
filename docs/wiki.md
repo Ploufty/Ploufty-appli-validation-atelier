@@ -1,6 +1,6 @@
 # Wiki des fonctionnalités de Foteli
 
-Prise en main pas à pas. Pour l'aide courte affichée dans l'appli (bouton « ? »), voir [`guide-enseignant.md`](guide-enseignant.md).
+Prise en main pas à pas. Ce texte est aussi affiché dans l'appli : bouton « ? » de l'espace enseignant.
 
 **Sommaire**
 1. [Installer et démarrer](#1-installer-et-démarrer)
@@ -17,7 +17,7 @@ Prise en main pas à pas. Pour l'aide courte affichée dans l'appli (bouton « ?
 ---
 
 ## 1. Installer et démarrer
-- Télécharger l'APK depuis la tablette : https://github.com/Ploufty/Ploufty-appli-validation-atelier/releases/latest/download/foteli.apk (détails : [`installer-et-tester.md`](installer-et-tester.md)).
+- Télécharger Foteli depuis la tablette : [page des versions sur GitHub](https://github.com/Ploufty/Ploufty-appli-validation-atelier/releases/latest/download/foteli.apk) (détails : [installer et tester](installer-et-tester.md)).
 - Premier lancement :
   1. **« Créer ma classe »** ;
   2. choisir un **code PIN** à 4 chiffres (les codes trop simples sont refusés) ;
@@ -27,7 +27,7 @@ Prise en main pas à pas. Pour l'aide courte affichée dans l'appli (bouton « ?
 - Nouvelle tablette : choisir **« Restaurer une sauvegarde »** au lieu de « Créer ma classe » (voir § 8).
 
 ## 2. Entrer et sortir de l'espace enseignant
-- **Entrer** : sur l'accueil des élèves, appui de 3 secondes dans le coin en haut à droite, puis le code PIN. Ce geste est expliqué une seule fois, au premier passage.
+- **Entrer** : sur l'accueil des élèves, appui de 3 secondes dans le coin en haut à droite, puis le code PIN. Ce geste est expliqué une seule fois, au premier passage, et rien ne le signale aux enfants.
 - **Sortir** : bouton jaune **« Mode élève »**. Sans action, l'espace se referme seul après 5 minutes (désactivable dans Réglages).
 - **PIN oublié** : « Code oublié ? » sous le clavier, puis le code de secours, puis un nouveau PIN.
 
@@ -95,13 +95,14 @@ Prise en main pas à pas. Pour l'aide courte affichée dans l'appli (bouton « ?
 - **Réglages › Confidentialité** : ce qui est stocké, où, combien de temps, qui contacter.
 - **Photos de plus d'un an** : un rappel s'affiche, avec un bouton pour les effacer.
 - **Fin d'année** (juin à août) : un rappel propose de sauvegarder, puis de tout effacer (Réglages › zone rouge › « Tout effacer », taper EFFACER puis le PIN).
-- **Démarches RGPD** : voir [`rgpd/analyse-conformite.md`](rgpd/analyse-conformite.md).
+- **Démarches RGPD** : voir l'[analyse de conformité](rgpd/analyse-conformite.md) du projet.
 
 ## 10. Problèmes fréquents
-| Problème | Solution |
-|---|---|
-| La mise à jour efface mes données | Tant que la clé de signature n'est pas dans GitHub, il faut désinstaller avant d'installer. Sauvegardez d'abord. |
-| L'appareil photo ne marche pas | Bandeau jaune de l'espace enseignant › « Autoriser l'appareil photo ». |
-| Un enfant est sorti de l'appli | Utiliser le mode classe (§ 6). |
-| Le mot de passe de sauvegarde est perdu | Les anciennes sauvegardes sont illisibles. Choisir un nouveau mot de passe (« Changer le mot de passe ») et refaire une sauvegarde. |
-| Le PIN et le code de secours sont perdus | Réinstaller Foteli, puis restaurer la dernière sauvegarde. |
+- **Trop de codes PIN faux** : après 5 erreurs, l'accès est bloqué 1 minute, puis 5, puis 15. Le code de secours est bloqué aussi pendant ce délai.
+- **L'appareil photo ne marche pas** : bandeau jaune de l'espace enseignant › « Autoriser l'appareil photo ».
+- **Un enfant est sorti de l'appli** : utilisez le mode classe (§ 6).
+- **Les photos sont-elles dans la galerie ?** Non, jamais. Elles restent dans l'espace privé de Foteli.
+- **Foteli envoie-t-il quelque chose sur Internet ?** Non : l'appli n'a pas l'autorisation d'utiliser Internet.
+- **Désinstaller Foteli efface tout** : sauvegardez avant. Tant que l'appli est en version de test, chaque mise à jour demande une désinstallation : sauvegardez, réinstallez, puis restaurez.
+- **Mot de passe de sauvegarde perdu** : les anciennes sauvegardes sont illisibles. Choisissez un nouveau mot de passe (« Changer le mot de passe ») et refaites une sauvegarde.
+- **PIN et code de secours perdus** : réinstallez Foteli, puis restaurez la dernière sauvegarde.
