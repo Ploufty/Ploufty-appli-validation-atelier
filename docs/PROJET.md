@@ -47,8 +47,9 @@ Le détail est dans le **wiki** : [`docs/wiki.md`](wiki.md).
 ## RGPD
 Voir [`docs/rgpd/analyse-conformite.md`](rgpd/analyse-conformite.md).
 - **Responsable du traitement** : l'IA-DASEN ; à faire valider par le DPD académique.
-- **Base légale** : mission d'intérêt public, sans consentement nécessaire pour un usage pédagogique interne sans diffusion.
+- **Base légale** : mission d'intérêt public, à confirmer par le DPD ; autorisation des parents pour toute photo où un enfant est reconnaissable.
 - **Familles** : un modèle de note d'information est fourni.
+- **Mentions légales** : [`docs/mentions-legales.md`](mentions-legales.md), affichées dans Réglages › Confidentialité.
 - **Dans l'appli** : panneau « Confidentialité », effacement des photos de plus d'un an, rappel de fin d'année.
 
 ## Technique
