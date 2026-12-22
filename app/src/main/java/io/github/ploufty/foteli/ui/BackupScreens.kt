@@ -14,6 +14,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -68,15 +69,14 @@ fun BackupReminder(vm: AppViewModel) {
     val students by vm.students.collectAsStateWithLifecycle()
     val days = TimeUnit.MILLISECONDS.toDays(System.currentTimeMillis() - vm.lastBackup)
     if (students.isEmpty() || (vm.lastBackup != 0L && days < REMIND_DAYS)) return
-    NoteBanner {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(
-                "Dernière sauvegarde : ${since(vm.lastBackup)}. Si la tablette se perd ou se casse, une sauvegarde récente évite de tout perdre.",
-                color = Navy,
-                fontSize = 15.sp,
-                modifier = Modifier.weight(1f),
-            )
-            SecondaryButton("Sauvegarder", { vm.go(Screen.Teacher(TeacherTab.SETTINGS)) })
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            if (vm.lastBackup == 0L) "Aucune sauvegarde pour le moment." else "Dernière sauvegarde : ${since(vm.lastBackup)}.",
+            color = NoteInk,
+            fontSize = 15.sp,
+        )
+        TextButton(onClick = { vm.go(Screen.Teacher(TeacherTab.SETTINGS)) }) {
+            Text("Sauvegarder maintenant", color = Blue, fontWeight = FontWeight.Bold, fontSize = 15.sp)
         }
     }
 }

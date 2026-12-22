@@ -23,11 +23,13 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,6 +41,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -49,6 +52,7 @@ import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import io.github.ploufty.foteli.data.Student
 import io.github.ploufty.foteli.data.StudentLook
+import io.github.ploufty.foteli.data.Trace
 import io.github.ploufty.foteli.data.Workshop
 
 private const val LONG_PRESS_MS = 3_000L
@@ -225,79 +229,156 @@ private fun SleepingMoon(modifier: Modifier) {
     }
 }
 
-/** L'enfant reconnaît son atelier grâce à l'image (mode B, docs/v0/parcours.md A). */
+/** L'enfant reconnaît son atelier grâce à l'image (mode B, docs/v0/parcours.md A). Coche verte : il l'a déjà fait. */
 @Composable
-fun ChooseWorkshopScreen(student: Student?, workshops: List<Workshop>, freeMode: Boolean, vm: AppViewModel) {
+fun ChooseWorkshopScreen(student: Student?, workshops: List<Workshop>, traces: List<Trace>, freeMode: Boolean, vm: AppViewModel) {
     val active = workshops.filter { it.active }
-    val count = active.size + if (freeMode) 1 else 0
+    val sid = student?.id ?: 0L
+    val done = traces.filter { it.studentId == sid }.mapNotNull { it.workshopId }.toSet()
+    val config = LocalConfiguration.current
+    // La photo libre a son propre bouton sous les ateliers ; s'il manque de place, elle devient une carte comme les autres.
+    val freeApart = freeMode && active.size in 1..3 && config.screenHeightDp >= 600
+    // null = carte « Photo libre »
+    val cards: List<Workshop?> = active + if (freeMode && !freeApart) listOf(null) else emptyList()
     Column(
         Modifier
             .fillMaxSize()
             .background(Paper)
             .padding(28.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            BigBackButton { vm.go(Screen.Home) }
-            if (student != null) StudentBubble(student, 96.dp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { BackToStudents { vm.go(Screen.Home) } }
+            if (config.screenWidthDp >= 840) StepTrail(student)
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                if (student != null) StudentFace(student, 96.dp)
+            }
         }
-        val columns = if (count <= 3) count.coerceAtLeast(1) else 3
-        val rows = (count + columns - 1) / columns
+        val columns = cards.size.coerceIn(1, 3)
         Column(
-            Modifier
-                .fillMaxSize()
-                .padding(top = 20.dp),
+            Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
         ) {
-            // null = carte « Photo libre »
-            val cards: List<Workshop?> = active + if (freeMode) listOf(null) else emptyList()
-            val sid = student?.id ?: 0L
-            for (r in 0 until rows) {
+            cards.chunked(columns).forEach { line ->
                 Row(
                     Modifier
                         .weight(1f, fill = false)
                         .fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally),
+                    horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
                 ) {
-                    for (c in 0 until columns) {
-                        val index = r * columns + c
-                        if (index < cards.size) {
-                            val m = Modifier.weight(1f, fill = false).fillMaxHeight().aspectRatio(1.05f)
-                            val w = cards[index]
-                            if (w != null) {
-                                ChoiceCard(w.title, w.title, Color.White, m, { vm.go(Screen.Camera(sid, w.id)) }) { WorkshopArt(w.image, it) }
-                            } else {
-                                ChoiceCard("Photo libre", "Photo libre · Souvenirs", FreeSoft, m, { vm.go(Screen.Camera(sid, null)) }) {
-                                    Box(it.background(Free), contentAlignment = Alignment.Center) { FreePhotoIcon(Modifier.fillMaxSize(0.6f)) }
-                                }
+                    line.forEach { w ->
+                        val m = Modifier.weight(1f, fill = false).fillMaxHeight().aspectRatio(1.05f)
+                        if (w != null) {
+                            ChoiceCard(w.title, Color.White, w.id in done, m, { vm.go(Screen.Camera(sid, w.id)) }) { WorkshopArt(w.image, it) }
+                        } else {
+                            ChoiceCard("Photo libre", FreeSoft, false, m, { vm.go(Screen.Camera(sid, null)) }) {
+                                Box(it.background(Free), contentAlignment = Alignment.Center) { FreePhotoIcon(Modifier.fillMaxSize(0.6f)) }
                             }
                         }
                     }
                 }
             }
         }
+        if (freeApart) {
+            Box(
+                Modifier
+                    .size(width = 340.dp, height = 116.dp)
+                    .shadow(4.dp, RoundedCornerShape(28.dp))
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(Free)
+                    .clickable { vm.go(Screen.Camera(sid, null)) }
+                    .semantics { contentDescription = "Photo libre" },
+                contentAlignment = Alignment.Center,
+            ) { FreePhotoIcon(Modifier.size(92.dp)) }
+        }
     }
 }
 
-/** Grosse carte à toucher : une image, et son nom en petit pour l'adulte. */
+/** Retour aux visages de la classe : la flèche, et ce que l'enfant va retrouver. */
 @Composable
-private fun ChoiceCard(description: String, label: String, color: Color, modifier: Modifier, onClick: () -> Unit, picture: @Composable (Modifier) -> Unit) {
-    Column(
-        modifier
-            .shadow(4.dp, RoundedCornerShape(24.dp))
-            .clip(RoundedCornerShape(24.dp))
-            .background(color)
+private fun BackToStudents(onClick: () -> Unit) {
+    Row(
+        Modifier
+            .size(width = 148.dp, height = 88.dp)
+            .clip(RoundedCornerShape(50))
+            .background(Color.White)
             .clickable(onClick = onClick)
-            .semantics { contentDescription = description }
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .semantics { contentDescription = "Retour aux élèves" },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
     ) {
-        picture(
+        Icon(FoteliIcons.Back, contentDescription = null, tint = Navy, modifier = Modifier.size(38.dp))
+        Icon(FoteliIcons.Students, contentDescription = null, tint = Navy, modifier = Modifier.size(48.dp))
+    }
+}
+
+/** Le chemin en quatre images : moi, mon atelier (ici), ma photo, c'est fini. Rien à toucher. */
+@Composable
+private fun StepTrail(student: Student?) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Step(60.dp, ActionSoft, Blue, 3.dp) { if (student != null) StudentFace(student, 40.dp) }
+        StepLink()
+        Step(76.dp, Color.White, Yellow, 5.dp) { Icon(FoteliIcons.Workshops, contentDescription = null, tint = Navy, modifier = Modifier.size(36.dp)) }
+        StepLink()
+        Step(60.dp, Line, Edge, 3.dp) { Icon(FoteliIcons.Camera, contentDescription = null, tint = Muted, modifier = Modifier.size(28.dp)) }
+        StepLink()
+        Step(60.dp, Line, Edge, 3.dp) { Icon(FoteliIcons.Check, contentDescription = null, tint = Muted, modifier = Modifier.size(28.dp)) }
+    }
+}
+
+@Composable
+private fun Step(size: Dp, fill: Color, edge: Color, width: Dp, content: @Composable () -> Unit) {
+    Box(
+        Modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(fill)
+            .border(width, edge, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) { content() }
+}
+
+@Composable
+private fun StepLink() = Box(Modifier.size(width = 32.dp, height = 6.dp).clip(CircleShape).background(Edge))
+
+/** Grosse carte à toucher : une image, et son nom en petit pour l'adulte. [done] : l'enfant a déjà sa photo. */
+@Composable
+private fun ChoiceCard(label: String, color: Color, done: Boolean, modifier: Modifier, onClick: () -> Unit, picture: @Composable (Modifier) -> Unit) {
+    Box(modifier) {
+        Column(
             Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .clip(RoundedCornerShape(16.dp)),
-        )
-        Text(label, color = Ink3, fontSize = 15.sp, maxLines = 1)
+                .fillMaxSize()
+                .shadow(4.dp, RoundedCornerShape(24.dp))
+                .clip(RoundedCornerShape(24.dp))
+                .background(color)
+                .clickable(onClick = onClick)
+                .semantics { contentDescription = if (done) "$label, déjà fait" else label }
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            picture(
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .clip(RoundedCornerShape(16.dp)),
+            )
+            Text(label, color = Ink3, fontSize = 15.sp, maxLines = 1)
+        }
+        if (done) {
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = 8.dp, y = (-8).dp)
+                    .size(60.dp)
+                    .clip(CircleShape)
+                    .background(Color.White)
+                    .padding(5.dp)
+                    .clip(CircleShape)
+                    .background(Green),
+                contentAlignment = Alignment.Center,
+            ) { Icon(FoteliIcons.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(32.dp)) }
+        }
     }
 }
 

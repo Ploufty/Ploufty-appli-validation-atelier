@@ -55,6 +55,7 @@ val Blue = Color(0xFF0F766E)        // action
 val ActionSoft = Color(0xFFDCEFED)
 val ActionDark = Color(0xFF0B5C56)
 val Green = Color(0xFF1B7A47)       // garder
+val DoneSoft = Color(0xFFE1F2E7)    // fond de « fait »
 val Yellow = Color(0xFFF6C453)      // refaire
 val Free = Color(0xFF6D4FC7)        // mode libre
 val FreeSoft = Color(0xFFEEE9FB)

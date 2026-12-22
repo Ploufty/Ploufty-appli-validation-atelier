@@ -89,14 +89,14 @@ sealed interface Screen {
     data class PhotoView(val traceId: Long, val back: Screen) : InTeacherSpace
     /** Restaurer une sauvegarde choisie par l'enseignant ([firstLaunch] : depuis l'écran de bienvenue). */
     data class Restore(val uri: String, val firstLaunch: Boolean) : Screen
-    /** Wiki de l'enseignant (docs/wiki.md), bouton « ? ». */
+    /** Wiki de l'enseignant (docs/wiki.md), bouton « Aide ». */
     data object Help : InTeacherSpace
 }
 
 enum class TeacherTab { CLASS, WORKSHOPS, PHOTOS, SETTINGS }
 
 /** Onglet Photos : tableau de suivi, par atelier, ou par élève. */
-enum class PhotosView(val label: String) { BOARD("Suivi"), WORKSHOP("Par atelier"), STUDENT("Par élève") }
+enum class PhotosView(val label: String) { BOARD("Tableau"), WORKSHOP("Par atelier"), STUDENT("Par élève") }
 
 /** Appareil photo de l'enseignant (photo du modèle), affiché par-dessus l'écran en cours. */
 class TeacherCameraRequest(val front: Boolean, val onPhoto: (File) -> Unit)
@@ -162,6 +162,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun chooseKeepScreenOn(on: Boolean) {
         keepScreenOn = on
         prefs.edit().putBoolean("ecran_allume", on).apply()
+    }
+
+    /** « Donner aux enfants » verrouille aussi la tablette (mode classe). */
+    var lockOnGive by mutableStateOf(prefs.getBoolean("verrouiller_en_donnant", true))
+        private set
+
+    fun chooseLockOnGive(on: Boolean) {
+        lockOnGive = on
+        prefs.edit().putBoolean("verrouiller_en_donnant", on).apply()
     }
 
     fun classModeHelpSeen() {

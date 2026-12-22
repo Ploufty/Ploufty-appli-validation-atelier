@@ -1,6 +1,6 @@
 # Wiki des fonctionnalités de Foteli
 
-Prise en main pas à pas. Ce texte est aussi affiché dans l'appli : bouton « ? » de l'espace enseignant.
+Prise en main pas à pas. Ce texte est aussi affiché dans l'appli : bouton « Aide » de l'espace enseignant.
 
 **Sommaire**
 1. [Installer et démarrer](#1-installer-et-démarrer)
@@ -28,14 +28,15 @@ Prise en main pas à pas. Ce texte est aussi affiché dans l'appli : bouton « ?
 
 ## 2. Entrer et sortir de l'espace enseignant
 - **Entrer** : sur l'accueil des élèves, appui de 3 secondes dans le coin en haut à droite, puis le code PIN. Ce geste est expliqué une seule fois, au premier passage, et rien ne le signale aux enfants.
-- **Sortir** : bouton jaune **« Mode élève »**. Sans action, l'espace se referme seul après 5 minutes (désactivable dans Réglages).
+- **Sortir** : bouton jaune **« Donner aux enfants »** : il ouvre l'accueil des élèves et verrouille la tablette (voir § 6). Sans action, l'espace se referme seul après 5 minutes (désactivable dans Réglages).
 - **PIN oublié** : « Code oublié ? » sous le clavier, puis le code de secours, puis un nouveau PIN.
 
 ## 3. La classe : élèves et avatars
-- **Ajouter toute la classe d'un coup** : Classe › « Ajouter plusieurs élèves », un prénom par ligne. Chaque élève reçoit un avatar différent.
+- **Ajouter toute la classe d'un coup** : Élèves › « Ajouter des élèves », un prénom par ligne. Pour choisir tout de suite l'image d'un seul élève : « Un seul élève, avec son image ». Chaque élève reçoit un avatar différent.
 ![Les 32 avatars fournis](images/avatars.png)
 
-- **Représentation d'un élève** : touchez sa fiche, puis choisissez :
+- **Voir ses photos** : touchez sa carte, puis « Voir ses photos ».
+- **Représentation d'un élève** : touchez sa carte, puis choisissez :
   - **un avatar** (32 fournis, ceux déjà donnés sont grisés) ;
   - **sa photo**, facultative : la prendre ou l'importer depuis la tablette. Privilégiez l'avatar, un visage est une donnée plus sensible ;
   - **son prénom en grand**, pour les élèves qui le reconnaissent.
@@ -53,42 +54,45 @@ Prise en main pas à pas. Ce texte est aussi affiché dans l'appli : bouton « ?
     Les puces PS, MS et GS filtrent les niveaux, et un toucher ajoute ou retire une compétence.
   - **Image pour les enfants** : une illustration, ou mieux, **« Photographier le modèle »**.
   - **Caméra des enfants** : arrière (production posée) ou avant (posture, mime).
-- **Enregistrer** : « Enregistrer et activer » (l'atelier apparaît tout de suite chez les enfants), ou « Sans activer » pour le préparer à l'avance.
+- **Enregistrer** : « Enregistrer et montrer aux enfants » (l'atelier apparaît tout de suite chez eux), ou « Garder caché » pour le préparer à l'avance.
 - **Quitter sans enregistrer** : si l'atelier a changé, Foteli demande confirmation avant de quitter l'éditeur. Seule la fermeture automatique (5 min sans action) ne demande rien.
-- **Au quotidien** : l'interrupteur de chaque carte active ou désactive l'atelier ; « Tout désactiver » en fin de séance ; « Dupliquer » pour une variante (Puzzle 6 → Puzzle 12).
-- **Plus de 6 cartes actives** : un avertissement s'affiche, parce que les cartes deviennent petites pour les enfants.
-- **Archiver** un atelier terminé : il quitte la liste et ne peut plus être actif, ses photos restent dans le suivi. Il se retrouve dans « Ateliers archivés » (bouton « Afficher ») ; « Désarchiver » ou « Enregistrer et activer » le fait revenir.
-- **Modèles d'ateliers** : « Garder comme modèle » sur une carte en garde une copie (titre, image, compétences, caméra) dans « Mes modèles d'ateliers ». « Créer l'atelier » en refait un atelier, à modifier puis activer : pratique d'une année sur l'autre. Les modèles ne sont jamais montrés aux enfants et sont inclus dans la sauvegarde.
+- **Au quotidien** : les ateliers sont rangés en deux groupes, « Montrés aux enfants » et « Cachés pour l'instant ». L'interrupteur fait passer un atelier de l'un à l'autre ; « Tout cacher » en fin de séance.
+- **Modifier** : touchez la carte de l'atelier.
+- **Le bouton « ••• »** d'une carte : « Dupliquer » pour une variante (Puzzle 6 → Puzzle 12), « Garder comme modèle », « Archiver ».
+- **Plus de 6 cartes montrées** : un avertissement s'affiche, parce que les cartes deviennent petites pour les enfants.
+- **Archiver** un atelier terminé : il quitte la liste et n'est plus montré aux enfants, ses photos restent dans le suivi. Il se retrouve dans « Ateliers archivés » (bouton « Afficher ») ; « Désarchiver » ou « Enregistrer et montrer aux enfants » le fait revenir.
+- **Modèles d'ateliers** : « Garder comme modèle » (bouton « ••• ») en garde une copie (titre, image, compétences, caméra) dans « Mes modèles d'ateliers ». « Créer l'atelier » en refait un atelier, à modifier puis montrer aux enfants : pratique d'une année sur l'autre. Les modèles ne sont jamais montrés aux enfants et sont inclus dans la sauvegarde.
 
 ## 5. La séance avec les enfants
 1. L'enfant touche **son avatar**.
-2. Il touche **la carte de son atelier**.
+2. Il touche **la carte de son atelier**. Quatre images en haut montrent où il en est, et une coche verte marque les ateliers qu'il a déjà faits (il peut les refaire).
 3. Il prend la photo avec l'un des **deux gros déclencheurs**. Si l'atelier a une **photo du modèle**, elle apparaît en transparence sur l'écran : l'enfant cadre sa réalisation de la même façon.
 4. Il regarde sa photo : **✅** pour la garder, **↻** pour la refaire. Si la photo est **trop sombre** (lune) ou **floue**, un pictogramme jaune s'affiche et **↻** grossit doucement ; l'enfant peut quand même la garder.
 5. Une grande coche verte s'affiche, puis l'appli revient à l'accueil.
-- **Mode libre** (Réglages) : une carte violette « Photo libre » ; les photos vont dans **Souvenirs**.
-- **La lune qui dort** : aucun atelier actif et mode libre coupé, ou appareil photo non autorisé.
+- **Mode libre** (Réglages) : un bouton violet « Photo libre » ; les photos vont dans **Souvenirs**.
+- **La lune qui dort** : aucun atelier montré et mode libre coupé, ou appareil photo non autorisé.
 - **Sécurité** : 1 minute sans toucher ramène à l'accueil, et une photo non gardée est effacée.
 
 ## 6. Le mode classe
 - **Avant la première fois** :
   1. mettre un code de verrouillage sur la tablette ;
   2. activer « Épinglage d'application » et « Demander le code avant de retirer l'épinglage » (Paramètres › Sécurité ; le chemin varie selon la marque).
-- **Lancer** : « 🔒 Mode classe » dans la barre de l'espace enseignant, puis confirmer la fenêtre d'Android. Les boutons Accueil et Applis récentes sont bloqués.
-- **Quitter** : espace enseignant (geste caché + PIN), puis « 🔓 Quitter le mode classe ».
+- **Lancer** : « Donner aux enfants », puis confirmer la fenêtre d'Android. La première fois, Foteli demande si la tablette doit être verrouillée. Les boutons Accueil et Applis récentes sont bloqués.
+- **Quitter** : espace enseignant (geste caché + PIN), puis « Déverrouiller ».
+- **Sans verrouillage** : Réglages › Mode classe › désactiver l'interrupteur de « Donner aux enfants ».
 - **Option** : écran toujours allumé pendant le mode classe (Réglages).
 
 ## 7. Les photos : suivi et tri
-- **Suivi** : un tableau avec les élèves en lignes et les ateliers actifs en colonnes (✓ ou —). Le filtre « Seulement ceux qui ont un atelier à faire » réduit la liste.
+- **Tableau** : les élèves en lignes, les ateliers montrés en colonnes. « ✓ Voir la photo » ouvre la photo ; sinon, l'atelier est « à faire ». La case « Reste à faire » ne garde que les élèves qui n'ont pas tout fait.
 - **Par atelier** : « 5/12 élèves sont passés », avec les filtres « Pas encore passés » et « Déjà passés ».
 - **Par élève** : ses photos rangées par atelier, avec la date.
-- **Périodes P1 à P5** : chaque photo est rangée dans la période en cours. Les puces « Toute l'année », P1… P5 filtrent le suivi, les ateliers et les élèves. La période se déduit du mois (sept-oct P1, nov-déc P2, janv-févr P3, mars-avr P4, mai-juin P5) ; Réglages › « Période en cours » permet de la choisir si vos vacances tombent autrement.
+- **Périodes P1 à P5** : chaque photo est rangée dans la période en cours. Le menu « Toute l'année » (ou Période 1 à 5) filtre le suivi, les ateliers et les élèves. La période se déduit du mois (sept-oct P1, nov-déc P2, janv-févr P3, mars-avr P4, mai-juin P5) ; Réglages › « Période en cours » permet de la choisir si vos vacances tombent autrement.
 - **Photo en grand** : élève, atelier, date et heure, compétences au moment de la photo. « Supprimer cette photo » se trouve dans la zone rouge.
 
 ## 8. Sauvegarder et restaurer
 - **Première fois** : Réglages › Sauvegarde, choisir le **mot de passe de sauvegarde** (8 caractères minimum). Notez-le à côté du code de secours : sans lui, les sauvegardes sont illisibles.
 - **Sauvegarder** : « Sauvegarder ma classe », puis choisir l'emplacement (clé USB, dossier de la tablette). Le fichier `.foteli` est chiffré et ne s'ouvre que dans Foteli.
-- **Rappel** : un bandeau s'affiche sur l'onglet Classe après 14 jours sans sauvegarde. Foteli ne sauvegarde jamais tout seul.
+- **Rappel** : une ligne s'affiche en haut de l'onglet Élèves après 14 jours sans sauvegarde. Foteli ne sauvegarde jamais tout seul.
 - **Restaurer** : Réglages › « Restaurer une sauvegarde », ou depuis l'écran de bienvenue d'une nouvelle tablette. Il faut le mot de passe, puis une confirmation, et tout est remplacé. Le PIN n'est jamais dans la sauvegarde.
 
 ## 9. Confidentialité et fin d'année

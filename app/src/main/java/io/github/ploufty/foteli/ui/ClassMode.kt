@@ -85,7 +85,14 @@ fun ClassModePanel(vm: AppViewModel) {
                 PrimaryButton("🔒 Lancer le mode classe", mode.start)
                 SecondaryButton("Ouvrir les paramètres de sécurité", mode.openSecuritySettings)
             }
-            Hint("Pour en sortir : appui long de 3 s en haut à droite, code PIN, puis « Quitter le mode classe ».")
+            Hint("Pour en sortir : appui long de 3 s en haut à droite, code PIN, puis « Déverrouiller ».")
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("« Donner aux enfants » verrouille la tablette", color = Navy, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Hint("Désactivé, ce bouton ouvre seulement l’accueil des élèves.")
+            }
+            Switch(checked = vm.lockOnGive, onCheckedChange = { vm.chooseLockOnGive(it) })
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {

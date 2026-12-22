@@ -20,12 +20,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -41,10 +46,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -62,9 +73,9 @@ import io.github.ploufty.foteli.data.StudentLook
 import io.github.ploufty.foteli.data.Trace
 import kotlinx.coroutines.launch
 
-/** Cadre de l'espace enseignant : barre du haut, onglets, bouton « Mode élève ». */
+/** Cadre de l'espace enseignant : trois onglets, Réglages et Aide en retrait, et « Donner aux enfants ». */
 @Composable
-fun TeacherFrame(settings: Settings?, tab: TeacherTab?, vm: AppViewModel, scroll: Boolean = true, content: @Composable () -> Unit) {
+fun TeacherFrame(tab: TeacherTab?, vm: AppViewModel, scroll: Boolean = true, content: @Composable () -> Unit) {
     val focus = LocalFocusManager.current
     Column(
         Modifier
@@ -73,48 +84,7 @@ fun TeacherFrame(settings: Settings?, tab: TeacherTab?, vm: AppViewModel, scroll
             // Toucher à côté d'un champ referme le clavier.
             .pointerInput(Unit) { detectTapGestures { focus.clearFocus() } },
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Navy)
-                .padding(horizontal = 24.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                settings?.className.orEmpty(),
-                color = Color.White,
-                fontWeight = FontWeight.Bold,
-                fontSize = 18.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            TabButton("Classe", tab == TeacherTab.CLASS) { vm.leave(Screen.Teacher(TeacherTab.CLASS)) }
-            TabButton("Ateliers", tab == TeacherTab.WORKSHOPS) { vm.leave(Screen.Teacher(TeacherTab.WORKSHOPS)) }
-            TabButton("Photos", tab == TeacherTab.PHOTOS) { vm.leave(Screen.Teacher(TeacherTab.PHOTOS)) }
-            TabButton("Réglages", tab == TeacherTab.SETTINGS) { vm.leave(Screen.Teacher(TeacherTab.SETTINGS)) }
-            Spacer(Modifier.width(8.dp))
-            // Mode classe : la première fois, la marche à suivre (Réglages) ; ensuite, lancé en un geste.
-            TabButton("?", vm.screen == Screen.Help) { vm.leave(Screen.Help) }
-            val classMode = LocalClassMode.current
-            if (!classMode.active) {
-                TabButton("🔒 Mode classe", selected = false) {
-                    if (vm.classModeKnown) classMode.start() else vm.leave(Screen.Teacher(TeacherTab.SETTINGS))
-                }
-            } else {
-                TabButton("🔓 Quitter le mode classe", selected = false, onClick = classMode.stop)
-            }
-            Box(
-                Modifier
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Yellow)
-                    .clickable { vm.leave(Screen.Home) }
-                    .heightIn(min = 48.dp)
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                contentAlignment = Alignment.Center,
-            ) { Text("Mode élève", color = Navy, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
-        }
+        TeacherBar(tab, vm)
         if (scroll) {
             Column(
                 Modifier
@@ -125,10 +95,7 @@ fun TeacherFrame(settings: Settings?, tab: TeacherTab?, vm: AppViewModel, scroll
             ) {
                 CameraBanner()
                 // Rappels sur l'onglet d'arrivée seulement : ailleurs, ils repoussaient le contenu.
-                if (vm.screen == Screen.Teacher(TeacherTab.CLASS)) {
-                    BackupReminder(vm)
-                    RetentionReminder(vm)
-                }
+                if (vm.screen == Screen.Teacher(TeacherTab.CLASS)) RetentionReminder(vm)
                 content()
             }
         } else {
@@ -143,6 +110,90 @@ fun TeacherFrame(settings: Settings?, tab: TeacherTab?, vm: AppViewModel, scroll
                 Box(Modifier.weight(1f).fillMaxWidth()) { content() }
             }
         }
+    }
+}
+
+@Composable
+private fun TeacherBar(tab: TeacherTab?, vm: AppViewModel) {
+    // Sur un écran étroit, les onglets gardent leur nom et perdent leur icône.
+    val wide = LocalConfiguration.current.screenWidthDp >= 900
+    val classMode = LocalClassMode.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Navy)
+            .padding(horizontal = if (wide) 24.dp else 12.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        TabButton("Élèves", FoteliIcons.Students.takeIf { wide }, tab == TeacherTab.CLASS) { vm.leave(Screen.Teacher(TeacherTab.CLASS)) }
+        TabButton("Ateliers", FoteliIcons.Workshops.takeIf { wide }, tab == TeacherTab.WORKSHOPS) { vm.leave(Screen.Teacher(TeacherTab.WORKSHOPS)) }
+        TabButton("Photos", FoteliIcons.Camera.takeIf { wide }, tab == TeacherTab.PHOTOS) { vm.leave(Screen.Teacher(TeacherTab.PHOTOS)) }
+        Spacer(Modifier.weight(1f))
+        if (classMode.active) SmallTab("Déverrouiller", FoteliIcons.Unlock, selected = false, onClick = classMode.stop)
+        SmallTab("Réglages", FoteliIcons.Settings, tab == TeacherTab.SETTINGS) { vm.leave(Screen.Teacher(TeacherTab.SETTINGS)) }
+        SmallTab("Aide", FoteliIcons.Help, vm.screen == Screen.Help) { vm.leave(Screen.Help) }
+        GiveButton(vm)
+    }
+}
+
+/** Un seul geste pour confier la tablette : accueil des élèves, tablette verrouillée (mode classe) sauf refus de l'enseignant. */
+@Composable
+private fun GiveButton(vm: AppViewModel) {
+    val classMode = LocalClassMode.current
+    var asking by remember { mutableStateOf(false) }
+    fun give() {
+        when {
+            classMode.active || !vm.lockOnGive -> vm.leave(Screen.Home)
+            vm.classModeKnown -> classMode.start()
+            else -> asking = true
+        }
+    }
+    Row(
+        Modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(Yellow)
+            .clickable { give() }
+            .heightIn(min = 52.dp)
+            .padding(horizontal = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (vm.lockOnGive || classMode.active) Icon(FoteliIcons.Lock, contentDescription = null, tint = Navy)
+        Text("Donner aux enfants", color = Navy, fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 1)
+    }
+    if (asking) {
+        // Une seule fois : ensuite, le choix se change dans Réglages › Mode classe.
+        AlertDialog(
+            onDismissRequest = { asking = false },
+            title = { Text("Verrouiller aussi la tablette ?") },
+            text = {
+                Text(
+                    "Verrouillée, la tablette empêche les enfants de sortir de Foteli. Android demande une confirmation. " +
+                        "Avant la première fois, un petit réglage est à faire : il est expliqué dans Réglages › Mode classe.",
+                    fontSize = 16.sp,
+                )
+            },
+            confirmButton = {
+                PrimaryButton("Verrouiller et donner", {
+                    asking = false
+                    classMode.start()
+                })
+            },
+            dismissButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SecondaryButton("Voir le réglage", {
+                        asking = false
+                        vm.leave(Screen.Teacher(TeacherTab.SETTINGS))
+                    })
+                    SecondaryButton("Donner sans verrouiller", {
+                        asking = false
+                        vm.chooseLockOnGive(false)
+                        vm.leave(Screen.Home)
+                    })
+                }
+            },
+        )
     }
 }
 
@@ -182,17 +233,44 @@ internal fun NoteBanner(content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun TabButton(text: String, selected: Boolean, onClick: () -> Unit) {
-    Box(
+private fun TabButton(text: String, icon: ImageVector?, selected: Boolean, onClick: () -> Unit) {
+    val color = if (selected) Navy else OnBar
+    Row(
         Modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(if (selected) Color.White else Color.Transparent)
-            .clickable(onClick = onClick)
-            .heightIn(min = 48.dp)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        contentAlignment = Alignment.Center,
+            .drawBehind {
+                val line = 4.dp.toPx()
+                if (selected) drawRect(Blue, Offset(0f, size.height - line), Size(size.width, line))
+            }
+            .selectable(selected, role = Role.Tab, onClick = onClick)
+            .heightIn(min = 52.dp)
+            .padding(horizontal = if (icon != null) 20.dp else 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(text, color = if (selected) Navy else OnBar, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        if (icon != null) Icon(icon, contentDescription = null, tint = color)
+        Text(text, color = color, fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 1)
+    }
+}
+
+/** Bouton en retrait de la barre : petite icône et son nom dessous. */
+@Composable
+private fun SmallTab(text: String, icon: ImageVector, selected: Boolean, onClick: () -> Unit) {
+    val color = if (selected) Navy else OnBar
+    Column(
+        Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (selected) Color.White else Color.Transparent)
+            .selectable(selected, role = Role.Tab, onClick = onClick)
+            .heightIn(min = 52.dp)
+            .widthIn(min = 60.dp)
+            .padding(horizontal = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
+        Text(text, color = color, fontSize = 13.sp, maxLines = 1)
     }
 }
 
@@ -243,34 +321,38 @@ internal fun WhitePanel(content: @Composable () -> Unit) {
     ) { content() }
 }
 
-// ---------- Classe ----------
+// ---------- Élèves ----------
 
 @Composable
 fun ClassTab(students: List<Student>, traces: List<Trace>, vm: AppViewModel) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Heading("Élèves (${students.size})")
-        Spacer(Modifier.weight(1f))
-        PrimaryButton("+ Ajouter un élève", { vm.go(Screen.EditStudent(null)) })
-        SecondaryButton("+ Ajouter plusieurs élèves", { vm.go(Screen.BulkAdd) })
+        Heading("Mes élèves (${students.size})")
+        Box(Modifier.weight(1f)) {
+            if (students.isNotEmpty()) Hint("Touchez un élève pour voir ses photos ou changer son image")
+        }
+        PrimaryButton("+ Ajouter des élèves", { vm.go(Screen.BulkAdd) })
     }
+    BackupReminder(vm)
     if (students.isEmpty()) {
-        Hint("Commencez par « Ajouter plusieurs élèves » : un prénom par ligne, un avatar est attribué automatiquement à chacun.")
+        Hint("Commencez par « Ajouter des élèves » : un prénom par ligne, un avatar est attribué automatiquement à chacun.")
     }
-    CardGrid(students, 3) { s, m ->
+    CardGrid(students, if (LocalConfiguration.current.screenWidthDp >= 1000) 4 else 3) { s, m ->
         Row(
             modifier = m
                 .card()
                 .clickable { vm.go(Screen.EditStudent(s.id)) }
-                .padding(12.dp),
+                .heightIn(min = 112.dp)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            StudentFace(s, 56.dp)
+            StudentFace(s, 76.dp)
             Column(Modifier.weight(1f)) {
-                Text(s.firstName, color = Navy, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                Hint("${when (s.look) { StudentLook.ROBOT -> "avatar"; StudentLook.PHOTO -> "photo"; StudentLook.NAME -> "prénom en grand" }} · ${photos(traces.count { it.studentId == s.id })}")
+                Text(s.firstName, color = Navy, fontFamily = TitleFont, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val n = traces.count { it.studentId == s.id }
+                Hint(if (n == 0) "aucune photo" else photos(n))
             }
-            Text("Modifier", color = Blue, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Icon(FoteliIcons.Next, contentDescription = null, tint = Blue, modifier = Modifier.size(20.dp))
         }
     }
 }
@@ -293,8 +375,10 @@ fun EditStudentScreen(student: Student?, traces: List<Trace>, vm: AppViewModel) 
         }
     }
 
-    BackTitle("Classe", if (student == null) "Ajouter un élève" else "Modifier ${student.firstName}", { vm.go(Screen.Teacher(TeacherTab.CLASS)) }) {
+    BackTitle("Élèves", if (student == null) "Ajouter un élève" else "Modifier ${student.firstName}", { vm.go(Screen.Teacher(TeacherTab.CLASS)) }) {
         Spacer(Modifier.weight(1f))
+        val own = traces.count { it.studentId == student?.id }
+        if (student != null && own > 0) SecondaryButton("Voir ${if (own > 1) "ses" else "sa"} ${photos(own)}", { vm.go(Screen.StudentPhotos(student.id)) })
         // En haut : visible sans faire défiler tous les avatars.
         PrimaryButton(
             "Enregistrer",
@@ -394,7 +478,10 @@ fun EditStudentScreen(student: Student?, traces: List<Trace>, vm: AppViewModel) 
 fun BulkAddScreen(vm: AppViewModel) {
     var text by remember { mutableStateOf("") }
     val count = text.lines().count { it.isNotBlank() }
-    BackTitle("Classe", "Ajouter plusieurs élèves", { vm.go(Screen.Teacher(TeacherTab.CLASS)) })
+    BackTitle("Élèves", "Ajouter des élèves", { vm.go(Screen.Teacher(TeacherTab.CLASS)) }) {
+        Spacer(Modifier.weight(1f))
+        SecondaryButton("Un seul élève, avec son image", { vm.go(Screen.EditStudent(null)) })
+    }
     WhitePanel {
         OutlinedTextField(
             value = text,
@@ -405,7 +492,7 @@ fun BulkAddScreen(vm: AppViewModel) {
                 .height(260.dp),
         )
         Hint("Chaque élève reçoit automatiquement un avatar différent. Vous pourrez ensuite le changer ou choisir le prénom en grand.")
-        PrimaryButton(if (count > 1) "Ajouter ces $count élèves" else "Ajouter", { vm.addStudents(text) }, enabled = count > 0)
+        PrimaryButton(if (count > 1) "Ajouter ces $count élèves" else "Ajouter cet élève", { vm.addStudents(text) }, enabled = count > 0)
     }
 }
 
@@ -460,7 +547,7 @@ fun SettingsTab(settings: Settings?, students: List<Student>, workshopCount: Int
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 PanelTitle("Fermeture automatique de l’espace enseignant")
-                Hint("Retour au mode élève après 5 minutes sans action.")
+                Hint("Retour à l’accueil des élèves après 5 minutes sans action.")
             }
             Switch(checked = settings?.autoCloseTeacher != false, onCheckedChange = { vm.setAutoClose(it) })
         }

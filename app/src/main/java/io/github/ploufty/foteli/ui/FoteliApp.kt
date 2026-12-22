@@ -100,7 +100,7 @@ fun FoteliApp(vm: AppViewModel) {
                 Screen.ClassName -> ClassNameScreen(vm)
                 Screen.Home -> HomeScreen(students, canPlay = allowed && (freeMode || workshops.any { it.active }), vm = vm)
                 is Screen.ChooseWorkshop ->
-                    ChooseWorkshopScreen(students.firstOrNull { it.id == s.studentId }, workshops, freeMode, vm)
+                    ChooseWorkshopScreen(students.firstOrNull { it.id == s.studentId }, workshops, traces, freeMode, vm)
                 is Screen.Camera -> {
                     val workshop = workshops.firstOrNull { it.id == s.workshopId }
                     ChildCameraScreen(
@@ -116,30 +116,30 @@ fun FoteliApp(vm: AppViewModel) {
                 is Screen.Bravo -> BravoScreen(s, students.firstOrNull { it.id == s.studentId }, vm)
                 Screen.PinEntry -> PinEntryScreen(settings, vm)
                 Screen.RescueEntry -> RescueEntryScreen(settings, vm)
-                is Screen.Teacher -> TeacherFrame(settings, s.tab, vm) {
+                is Screen.Teacher -> TeacherFrame(s.tab, vm) {
                     when (s.tab) {
                         TeacherTab.CLASS -> ClassTab(students, traces, vm)
-                        TeacherTab.WORKSHOPS -> WorkshopsTab(workshops, templates, traces, freeMode, vm)
+                        TeacherTab.WORKSHOPS -> WorkshopsTab(workshops, templates, students, traces, freeMode, vm)
                         TeacherTab.PHOTOS -> PhotosTab(students, workshops, traces, vm)
                         TeacherTab.SETTINGS -> SettingsTab(settings, students, workshops.size + templates.size, traces, vm)
                     }
                 }
-                is Screen.EditStudent -> TeacherFrame(settings, TeacherTab.CLASS, vm) {
+                is Screen.EditStudent -> TeacherFrame(TeacherTab.CLASS, vm) {
                     EditStudentScreen(students.firstOrNull { it.id == s.studentId }, traces, vm)
                 }
-                Screen.BulkAdd -> TeacherFrame(settings, TeacherTab.CLASS, vm) { BulkAddScreen(vm) }
-                Screen.Help -> TeacherFrame(settings, null, vm, scroll = false) { HelpScreen() }
-                is Screen.WorkshopPhotos -> TeacherFrame(settings, TeacherTab.PHOTOS, vm) {
+                Screen.BulkAdd -> TeacherFrame(TeacherTab.CLASS, vm) { BulkAddScreen(vm) }
+                Screen.Help -> TeacherFrame(null, vm, scroll = false) { HelpScreen() }
+                is Screen.WorkshopPhotos -> TeacherFrame(TeacherTab.PHOTOS, vm) {
                     WorkshopPhotosScreen(s, students, workshops.firstOrNull { it.id == s.workshopId }, traces, vm)
                 }
-                is Screen.StudentPhotos -> TeacherFrame(settings, TeacherTab.PHOTOS, vm) {
+                is Screen.StudentPhotos -> TeacherFrame(TeacherTab.PHOTOS, vm) {
                     StudentPhotosScreen(s, students.firstOrNull { it.id == s.studentId }, workshops, traces, vm)
                 }
-                is Screen.PhotoView -> TeacherFrame(settings, TeacherTab.PHOTOS, vm, scroll = false) {
+                is Screen.PhotoView -> TeacherFrame(TeacherTab.PHOTOS, vm, scroll = false) {
                     val trace = traces.firstOrNull { it.id == s.traceId }
                     PhotoViewScreen(s, trace, students.firstOrNull { it.id == trace?.studentId }, workshops.firstOrNull { it.id == trace?.workshopId }, vm)
                 }
-                is Screen.EditWorkshop -> TeacherFrame(settings, TeacherTab.WORKSHOPS, vm, scroll = false) {
+                is Screen.EditWorkshop -> TeacherFrame(TeacherTab.WORKSHOPS, vm, scroll = false) {
                     EditWorkshopScreen(workshops.firstOrNull { it.id == s.workshopId }, workshops, traces, vm)
                 }
             }

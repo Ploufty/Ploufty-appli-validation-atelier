@@ -1,6 +1,7 @@
 package io.github.ploufty.foteli.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,15 +11,20 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,11 +34,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -84,14 +92,10 @@ private fun RowCard(modifier: Modifier, onClick: (() -> Unit)? = null, content: 
 fun PhotosTab(students: List<Student>, workshops: List<Workshop>, allTraces: List<Trace>, vm: AppViewModel) {
     val traces = allTraces.filter(vm::inPhotosPeriod)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Heading("Photos (${traces.size})")
-        Spacer(Modifier.weight(1f))
-        PhotosView.entries.forEach { v -> Chip(v.label, vm.photosView == v) { vm.photosView = v } }
-    }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Hint("Période :")
-        Chip("Toute l’année", vm.photosPeriod == 0) { vm.photosPeriod = 0 }
-        Periods.ALL.forEach { p -> Chip("P$p", vm.photosPeriod == p) { vm.photosPeriod = p } }
+        Heading("Qui a fait quoi ?")
+        Box(Modifier.weight(1f)) { Hint(photos(traces.size)) }
+        PeriodMenu(vm)
+        ViewSwitch(vm)
     }
     if (traces.isEmpty()) {
         Hint(
@@ -126,7 +130,7 @@ fun PhotosTab(students: List<Student>, workshops: List<Workshop>, allTraces: Lis
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
                     )
-                    if (w != null && !w.active) Hint(if (w.archived) "archivé" else "inactif")
+                    if (w != null && !w.active) Hint(if (w.archived) "archivé" else "caché")
                 }
             }
         }
@@ -145,84 +149,177 @@ fun PhotosTab(students: List<Student>, workshops: List<Workshop>, allTraces: Lis
     }
 }
 
+/** Période affichée : toute l'année, ou P1 à P5. */
+@Composable
+private fun PeriodMenu(vm: AppViewModel) {
+    var expanded by remember { mutableStateOf(false) }
+    val label = { p: Int -> if (p == 0) "Toute l’année" else "Période $p" }
+    Box {
+        Row(
+            Modifier
+                .clip(RoundedCornerShape(50))
+                .background(Color.White)
+                .border(1.dp, Edge, RoundedCornerShape(50))
+                .clickable(onClickLabel = "Changer de période") { expanded = true }
+                .heightIn(min = 50.dp)
+                .padding(horizontal = 18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(label(vm.photosPeriod), color = Navy, fontSize = 16.sp)
+            Icon(FoteliIcons.Down, contentDescription = null, tint = Navy, modifier = Modifier.size(18.dp))
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            (listOf(0) + Periods.ALL).forEach { p ->
+                val weight = if (p == vm.photosPeriod) FontWeight.Bold else FontWeight.Normal
+                DropdownMenuItem(
+                    text = { Text(label(p), fontSize = 17.sp, fontWeight = weight) },
+                    onClick = {
+                        expanded = false
+                        vm.photosPeriod = p
+                    },
+                )
+            }
+        }
+    }
+}
+
+/** Tableau, par atelier ou par élève : un seul choix, donc un seul bloc. */
+@Composable
+private fun ViewSwitch(vm: AppViewModel) {
+    Row(
+        Modifier
+            .clip(RoundedCornerShape(50))
+            .background(Color.White)
+            .border(1.dp, Edge, RoundedCornerShape(50)),
+    ) {
+        PhotosView.entries.forEach { v ->
+            val on = vm.photosView == v
+            Box(
+                Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(if (on) Navy else Color.White)
+                    .selectable(on, role = Role.Tab) { vm.photosView = v }
+                    .heightIn(min = 50.dp)
+                    .padding(horizontal = 18.dp),
+                contentAlignment = Alignment.Center,
+            ) { Text(v.label, color = if (on) Color.White else Navy, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+        }
+    }
+}
+
 private enum class PassFilter(val label: String) { ALL("Tous"), NOT_YET("Pas encore passés"), DONE("Déjà passés") }
 
 // ---------- Tableau de suivi des ateliers en cours ----------
 
-/** Élèves en lignes, ateliers actifs en colonnes : ✓ (nombre de photos) ou — . Un toucher ouvre l'atelier. */
+/** Élèves en lignes, ateliers montrés aux enfants en colonnes. Toucher « ✓ » ouvre la photo. */
 @Composable
 private fun Board(students: List<Student>, active: List<Workshop>, traces: List<Trace>, vm: AppViewModel) {
     if (active.isEmpty()) {
-        Hint("Aucun atelier actif. Le tableau montre les ateliers actifs : activez-les dans l’onglet Ateliers.")
+        Hint("Aucun atelier montré aux enfants. Le tableau ne suit que ceux-là : montrez-en un dans l’onglet Ateliers.")
         return
     }
     var onlyTodo by remember { mutableStateOf(false) }
-    val done = active.associate { w -> w.id to traces.filter { it.workshopId == w.id }.groupingBy { it.studentId }.eachCount() }
-    val shown = if (onlyTodo) students.filter { s -> active.any { (done[it.id]?.get(s.id) ?: 0) == 0 } } else students
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Chip("Tous les élèves", !onlyTodo) { onlyTodo = false }
-        Chip("Seulement ceux qui ont un atelier à faire", onlyTodo) { onlyTodo = true }
-    }
+    val done = traces.groupBy { it.workshopId to it.studentId }
+    val shown = if (onlyTodo) students.filter { s -> active.any { done[it.id to s.id] == null } } else students
+    // Place par colonne : au-delà de quelques ateliers, titres sous l'image et libellés courts.
+    val column = (LocalConfiguration.current.screenWidthDp - 290) / active.size
+    val roomy = column >= 220
     WhitePanel {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(width = 200.dp, height = 1.dp))
+            Row(
+                Modifier
+                    .width(BOARD_NAMES)
+                    .toggleable(onlyTodo, role = Role.Checkbox) { onlyTodo = it }
+                    .heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Checkbox(checked = onlyTodo, onCheckedChange = null, modifier = Modifier.padding(8.dp))
+                Text("Reste à faire", color = Navy, fontSize = 16.sp)
+            }
             active.forEach { w ->
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .clickable { vm.go(Screen.WorkshopPhotos(w.id)) }
-                        .padding(4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    WorkshopArt(w.image, Modifier.size(width = 72.dp, height = 54.dp).clip(RoundedCornerShape(8.dp)))
-                    Text(w.title, color = Navy, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 2, textAlign = TextAlign.Center)
-                    Hint("${done[w.id]?.size ?: 0}/${students.size}")
+                val art = @Composable { WorkshopArt(w.image, Modifier.size(width = 72.dp, height = 54.dp).clip(RoundedCornerShape(8.dp))) }
+                val count = "${students.count { done[w.id to it.id] != null }} sur ${students.size}"
+                val cell = Modifier
+                    .weight(1f)
+                    .clickable(onClickLabel = "Voir l’atelier") { vm.go(Screen.WorkshopPhotos(w.id)) }
+                    .padding(4.dp)
+                if (roomy) {
+                    Row(cell, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        art()
+                        Column {
+                            Text(w.title, color = Navy, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 2)
+                            Hint(count)
+                        }
+                    }
+                } else {
+                    Column(cell, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        art()
+                        Text(w.title, color = Navy, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 2)
+                        Hint(count)
+                    }
                 }
             }
         }
-        if (shown.isEmpty()) Hint("Tous les élèves ont fait tous les ateliers actifs.")
-        shown.forEach { s ->
-            val count = active.count { (done[it.id]?.get(s.id) ?: 0) > 0 }
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(High),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(
-                    Modifier
-                        .size(width = 200.dp, height = 52.dp)
-                        .clickable { vm.go(Screen.StudentPhotos(s.id)) }
-                        .padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    StudentFace(s, 36.dp)
-                    Column {
-                        Text(s.firstName, color = Navy, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1)
-                        Hint("$count/${active.size}")
-                    }
-                }
-                active.forEach { w ->
-                    val n = done[w.id]?.get(s.id) ?: 0
-                    Box(
+        if (shown.isEmpty()) Hint("Tous les élèves ont fait tous les ateliers montrés.")
+        Column {
+            shown.forEach { s ->
+                HorizontalDivider(color = Line)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
                         Modifier
-                            .weight(1f)
-                            .height(52.dp)
-                            .clickable { vm.go(Screen.WorkshopPhotos(w.id)) },
-                        contentAlignment = Alignment.Center,
+                            .width(BOARD_NAMES)
+                            .clickable { vm.go(Screen.StudentPhotos(s.id)) }
+                            .heightIn(min = 56.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        if (n > 0) {
-                            Text(if (n > 1) "✓ $n" else "✓", color = Green, fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                        } else {
-                            Text("—", color = Muted, fontSize = 20.sp)
+                        StudentFace(s, 44.dp)
+                        Text(s.firstName, color = Navy, fontFamily = TitleFont, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    active.forEach { w ->
+                        Box(Modifier.weight(1f).padding(horizontal = 4.dp)) {
+                            val own = done[w.id to s.id]
+                            if (own == null) {
+                                Text(if (column >= 90) "à faire" else "—", color = Muted, fontSize = 15.sp, modifier = Modifier.padding(start = 12.dp))
+                            } else {
+                                DoneButton(own.size, column) {
+                                    vm.go(if (own.size == 1) Screen.PhotoView(own.first().id, Screen.Teacher(TeacherTab.PHOTOS)) else Screen.StudentPhotos(s.id))
+                                }
+                            }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+private val BOARD_NAMES = 200.dp
+
+/** « ✓ Voir la photo », raccourci quand la colonne est étroite ([column] en dp). */
+@Composable
+private fun DoneButton(count: Int, column: Int, onClick: () -> Unit) {
+    val full = if (count > 1) "Voir les $count photos" else "Voir la photo"
+    val label = when {
+        column >= 220 -> full
+        column >= 110 -> if (count > 1) "$count photos" else "Voir"
+        else -> ""
+    }
+    Row(
+        Modifier
+            .clip(RoundedCornerShape(50))
+            .background(DoneSoft)
+            .clickable(onClick = onClick)
+            .semantics { contentDescription = full }
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(FoteliIcons.Check, contentDescription = null, tint = Green, modifier = Modifier.size(20.dp))
+        if (label.isNotEmpty()) Text(label, color = Green, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
     }
 }
 

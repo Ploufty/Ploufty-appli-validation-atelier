@@ -1,6 +1,6 @@
 # Mentions légales et données personnelles
 
-Ce texte est aussi affiché dans l'appli : Réglages › Confidentialité. Il décrit la version 0.11.1. Les passages [À COMPLÉTER] sont à remplir avant diffusion.
+Ce texte est aussi affiché dans l'appli : Réglages › Confidentialité. Il décrit la version 0.11.2. Les passages [À COMPLÉTER] sont à remplir avant diffusion.
 
 ## Éditeur
 - Foteli est édité par Ploufty, à titre non professionnel.

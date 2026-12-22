@@ -304,8 +304,8 @@ private fun SaveBar(workshop: Workshop?, title: String, image: String, selected:
             if (workshop?.active == true) {
                 PrimaryButton("Enregistrer", { vm.saveWorkshop(workshop.id, title, image, selected, front, activate = false) }, enabled = ready)
             } else {
-                PrimaryButton("Enregistrer et activer", { vm.saveWorkshop(workshop?.id, title, image, selected, front, activate = true) }, enabled = ready)
-                SecondaryButton("Sans activer", { vm.saveWorkshop(workshop?.id, title, image, selected, front, activate = false) }, enabled = ready)
+                PrimaryButton("Enregistrer et montrer aux enfants", { vm.saveWorkshop(workshop?.id, title, image, selected, front, activate = true) }, enabled = ready)
+                SecondaryButton("Garder caché", { vm.saveWorkshop(workshop?.id, title, image, selected, front, activate = false) }, enabled = ready)
             }
         }
     }
