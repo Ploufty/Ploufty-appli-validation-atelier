@@ -3,29 +3,26 @@ package io.github.ploufty.foteli.ui
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -72,22 +69,15 @@ fun BackupReminder(vm: AppViewModel) {
     val students by vm.students.collectAsStateWithLifecycle()
     val days = TimeUnit.MILLISECONDS.toDays(System.currentTimeMillis() - vm.lastBackup)
     if (students.isEmpty() || (vm.lastBackup != 0L && days < REMIND_DAYS)) return
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(Note)
-            .border(1.dp, NoteLine, RoundedCornerShape(12.dp))
-            .padding(14.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
-            "Dernière sauvegarde : ${since(vm.lastBackup)}. Si la tablette se perd ou se casse, une sauvegarde récente évite de tout perdre.",
-            color = Navy,
+            if (vm.lastBackup == 0L) "Aucune sauvegarde pour le moment." else "Dernière sauvegarde : ${since(vm.lastBackup)}.",
+            color = NoteInk,
             fontSize = 15.sp,
-            modifier = Modifier.weight(1f),
         )
-        SecondaryButton("Sauvegarder", { vm.go(Screen.Teacher(TeacherTab.SETTINGS)) })
+        TextButton(onClick = { vm.go(Screen.Teacher(TeacherTab.SETTINGS)) }) {
+            Text("Sauvegarder maintenant", color = Blue, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        }
     }
 }
 
@@ -102,7 +92,7 @@ fun BackupPanel(vm: AppViewModel) {
     }
     var changing by remember { mutableStateOf(false) }
     WhitePanel {
-        Text("Sauvegarde", color = Navy, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        PanelTitle("Sauvegarde")
         Hint("Dernière sauvegarde : ${since(vm.lastBackup)}${if (vm.lastBackup != 0L) " (${dateFormat.format(Date(vm.lastBackup))})" else ""}.")
         Hint("Un seul fichier chiffré (élèves, ateliers, photos, avatars), à ranger sur une clé USB ou l’ordinateur de l’école. Il se restaure dans Foteli. Le code PIN n’y est jamais.")
         if (!vm.hasBackupPassword || changing) {
@@ -150,10 +140,7 @@ fun RestoreScreen(state: Screen.Restore, vm: AppViewModel) {
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            SecondaryButton("← Retour", { vm.onBack() })
-            Heading("Restaurer une sauvegarde")
-        }
+        BackTitle("Retour", "Restaurer une sauvegarde", { vm.onBack() })
         val c = content
         if (c == null) {
             WhitePanel {
@@ -166,15 +153,15 @@ fun RestoreScreen(state: Screen.Restore, vm: AppViewModel) {
             }
         } else {
             WhitePanel {
-                Text("« ${c.className} », sauvegarde du ${dateFormat.format(Date(c.date))}", color = Navy, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                Hint("${c.students.size} élèves · ${c.workshops.size} ateliers · ${c.traces.size} photos")
+                PanelTitle("« ${c.className} », sauvegarde du ${dateFormat.format(Date(c.date))}")
+                Hint("${plural(c.students.size, "élève")} · ${plural(c.workshops.size, "atelier")} · ${photos(c.traces.size)}")
             }
             DangerZone {
                 Text(
                     if (state.firstLaunch) {
                         "Foteli va être rempli avec cette sauvegarde. Vous choisirez ensuite un nouveau code PIN."
                     } else {
-                        "Remplacer toutes les données actuelles (${students.size} élèves, ${traces.size} photos) par cette sauvegarde ? Ce qui n’est pas dans la sauvegarde sera perdu."
+                        "Remplacer toutes les données actuelles (${plural(students.size, "élève")}, ${photos(traces.size)}) par cette sauvegarde ? Ce qui n’est pas dans la sauvegarde sera perdu."
                     },
                     color = Navy,
                     fontSize = 16.sp,

@@ -41,8 +41,8 @@ Application Android (**Foteli**, ex « ABC – Bilan Photo ») : les élèves de
 - Actions figées par SHA de commit (commentaire `# vN`). Pour un nouveau SHA : `git ls-remote https://github.com/<owner>/<repo> 'refs/tags/vN^{}'` (`gh api` est refusé sur les dépôts tiers).
 - Signature : secrets `FOTELI_KEYSTORE_BASE64`, `FOTELI_KEYSTORE_PASSWORD`, `FOTELI_KEY_ALIAS` (`foteli`), `FOTELI_KEY_PASSWORD`. **Pas encore ajoutés par l'utilisateur** : APK « -test » signée par une clé de debug par exécution, d'où une désinstallation (et une perte de données) à chaque mise à jour.
 - APK stable : https://github.com/Ploufty/Ploufty-appli-validation-atelier/releases/latest/download/foteli.apk
-- **Captures de démonstration** (build debug uniquement) : `am start ... --ez demo true --es screen <cible>`. La classe démo (`seedDemo` dans `AppViewModel`) compte 12 élèves, PIN 1234, 4 ateliers et des photos dessinées. Cibles : `teacher`, `edit`, `workshops`, `edit-workshop`, `search`, `choose`, `camera` (donne une photo du modèle au 1er atelier : repère de cadrage), `review`, `review-blurry`, `bravo`, `pin`, `photos`, `photos-board`, `photos-workshop`, `photo`, `astuce` (sans cible : accueil). Les captures attendues sont listées dans le corps de la Release du workflow.
-- Version : `app/build.gradle.kts` (`versionCode` / `versionName`), à incrémenter à chaque version. Tâche `copyReferentiel` : embarque `references/referentiel-competences.csv` et `docs/guide-enseignant.md` comme assets.
+- **Captures de démonstration** (build debug uniquement) : `am start ... --ez demo true --es screen <cible>`. La classe démo (`seedDemo` dans `AppViewModel`) compte 12 élèves, PIN 1234, 4 ateliers et des photos dessinées. Cibles : `teacher`, `edit`, `workshops`, `edit-workshop`, `search`, `choose`, `camera` (donne une photo du modèle au 1er atelier : repère de cadrage), `review`, `review-blurry`, `bravo`, `pin`, `photos`, `photos-board`, `photos-workshop`, `photo`, `wiki`, `settings`, `astuce` (sans cible : accueil). Les captures attendues sont listées dans le corps de la Release du workflow.
+- Version : `app/build.gradle.kts` (`versionCode` / `versionName`), à incrémenter à chaque version. Tâche `copyReferentiel` : embarque `references/referentiel-competences.csv` et `docs/wiki.md` comme assets.
 - Outils Python dans le conteneur : utiliser `/usr/local/bin/python3 -m pip install pillow fonttools py7zr` si besoin (le `pip` par défaut vise un autre Python).
 
 ## Carte du code (`app/src/main/java/io/github/ploufty/foteli/`)
@@ -60,30 +60,32 @@ Application Android (**Foteli**, ex « ABC – Bilan Photo ») : les élèves de
 | `data/Backup.kt` | ZIP (stocké) dans le flux chiffré : `donnees.json` + `photos/`, `modeles/`, `avatars/`, `visages/`. Noms validés, limites anti-bombe ZIP. Jamais le PIN. |
 | `security/Security.kt` | `Secrets` (PBKDF2 salé), `PinRules` (4 chiffres, PIN faibles refusés, blocage 1/5/15 min), `RescueCode` (8 chiffres). |
 | `security/BackupPassword.kt` | Mot de passe de sauvegarde chiffré par une clé AndroidKeyStore. |
-| `ui/AppViewModel.kt` | État global : `sealed Screen` (navigation), flux settings/students/workshops/traces, minuteries (1 min enfant, 5 min enseignant), PIN, classe, ateliers, photos/traces, sauvegarde/restauration, avatars ajoutés, préférences (`SharedPreferences "foteli-preferences"` : niveaux, écran allumé, aides vues, date de sauvegarde, `robot_suivant`), `seedDemo`. |
+| `ui/AppViewModel.kt` | État global : `sealed Screen` (navigation ; `InChildSpace` / `InTeacherSpace`), touchers ignorés 0,7 s après un changement d'écran enfant (`ignoreTouches`), défilement retrouvé (`scrollOf`), flux settings/students/workshops/traces, minuteries (1 min enfant, 5 min enseignant), PIN, classe, ateliers, photos/traces, sauvegarde/restauration, avatars ajoutés, préférences (`SharedPreferences "foteli-preferences"` : niveaux, écran allumé, aides vues, date de sauvegarde, `robot_suivant`), `seedDemo`. |
 | `ui/FoteliApp.kt` | Routage des écrans, autorisation caméra (`LocalCameraAccess`), mode classe (`LocalClassMode`), surcouche caméra enseignant. |
 | `ui/Theme.kt` | **Palette « Lagon sobre »** (jetons `Paper`, `Field`, `Line`, `Edge`, `Navy`=encre, `Muted`, `Blue`=action #0F766E, `Green`=garder, `Yellow`=refaire, `Free`, `Red`=danger, `Note`…, domaines `DomLan…DomViv`), polices `TitleFont` (Fredoka) / `BodyFont` (Atkinson Hyperlegible), composants `StudentFace`, `PrimaryButton`, `SecondaryButton`, `DangerButton`, `DangerZone`, `BigBackButton`, `Chip` (≥ 48 dp). |
 | `ui/AccessScreens.kt` | Bienvenue (créer / restaurer), clavier PIN adaptatif, code de secours, nom de classe, saisie PIN / secours. |
-| `ui/ChildScreens.kt` | Accueil (grille, lune, coin caché 3 s, explication unique de l'accès enseignant), choix d'atelier, `StudentBubble`. |
-| `ui/PhotoScreens.kt` | Caméra enfant (2 déclencheurs, photo du modèle en transparence), vérification ✅/↻ (garde de 0,7 s ; photo sombre/floue : pictogramme + ↻ qui pulse), bravo, caméra enseignant en surcouche (avant/arrière). |
+| `ui/ChildScreens.kt` | Accueil (grille, lune, coin caché 3 s, explication unique de l'accès enseignant), choix d'atelier (chemin en 4 images, coche verte = déjà fait, photo libre à part), `StudentBubble`. |
+| `ui/PhotoScreens.kt` | Caméra enfant (2 déclencheurs, photo du modèle en transparence), vérification ✅/↻ (photo sombre/floue : pictogramme + ↻ qui pulse), bravo, caméra enseignant en surcouche (avant/arrière). |
 | `ui/Camera.kt` | CameraX (`CameraPreview`, `takePhoto` : réencodage sans EXIF, 2048 px max), `saveRobotImage` / `saveFaceImage` (décodage sous-échantillonné), `PhotoImage` (cache LRU). |
-| `ui/TeacherScreens.kt` | Cadre enseignant (barre d'onglets, bandeaux caméra / sauvegarde / conservation, tap = fermer le clavier), Classe, fiche élève (avatar / photo / prénom), ajout groupé, Réglages, panneau Avatars. |
-| `ui/WorkshopScreens.kt` | Liste des ateliers (cartes, activer, dupliquer, archiver, garder comme modèle), « Mes modèles d'ateliers », « Ateliers archivés ». |
+| `ui/TeacherScreens.kt` | Cadre enseignant (`TeacherBar` : Élèves, Ateliers, Photos, puis Réglages, Aide et `GiveButton` « Donner aux enfants » qui lance aussi le mode classe ; bandeau caméra partout, rappels sauvegarde / conservation sur l'onglet Élèves, tap = fermer le clavier), briques communes (`PanelTitle`, `BackTitle`, `CardGrid`, `NoteBanner`, `card()`, `plural`), Classe, fiche élève (avatar / photo / prénom), ajout groupé, Réglages, panneau Avatars. |
+| `ui/WorkshopScreens.kt` | Liste des ateliers (groupes « Montrés aux enfants » / « Cachés pour l'instant », carte = modifier, menu « ••• » : dupliquer, garder comme modèle, archiver), « Mes modèles d'ateliers », « Ateliers archivés ». |
 | `ui/WorkshopEditor.kt` | Éditeur d'atelier en 2 colonnes (≥ 900 dp et ≥ 480 dp de haut, sinon empilé) ; recherche / parcourir / déjà utilisées ; `DomainTag`. |
-| `ui/TracesScreens.kt` | Onglet Photos : Suivi (tableau), Par atelier (filtres), Par élève, photo en grand + suppression. |
+| `ui/TracesScreens.kt` | Onglet Photos : Tableau, Par atelier (filtres), Par élève, photo en grand + suppression. |
 | `ui/BackupScreens.kt` | Panneau Sauvegarde, mot de passe, rappel 14 jours, écran de restauration. |
 | `ui/PrivacyScreens.kt` | Panneau Confidentialité, effacement des photos de plus d'un an, rappel de fin d'année. |
 | `ui/ClassMode.kt` | Mode classe (`startLockTask`), écran allumé, panneau Réglages. |
-| `ui/HelpScreen.kt` | Aide « ? » : affiche l'asset `guide-enseignant.md` (`##` = rubrique, `-` = point). |
+| `data/Wiki.kt` | Lecture de `docs/wiki.md` (pages, points, sous-points ; pas de tableau) et recherche. |
+| `ui/HelpScreen.kt` | Wiki « ? » : sommaire et recherche à gauche, page à droite (empilé sous 700 dp). |
+| `ui/Icons.kt` | `FoteliIcons` : icônes au trait (grille de 24), sans dépendance. |
 | `ui/Robots.kt` | 32 avatars illustrés (`res/drawable-nodpi/robot_00..31.png`, 320 px), avatars ajoutés (n° ≥ 100, fichiers), robots dessinés de secours (n° 32-35). |
 | `ui/WorkshopArt.kt` | Illustrations d'ateliers dessinées (puzzle, kapla…), `FreePhotoIcon`. |
 
-Tests unitaires (`app/src/test/`) : sécurité et robots, référentiel et recherche, `PhotoStore`, `BackupCrypto`.
+Tests unitaires (`app/src/test/`) : sécurité et robots, référentiel et recherche, `PhotoStore`, `BackupCrypto`, `Wiki`.
 Polices : `res/font/` (OFL, licences dans `licences/`).
 
 ## État (décembre 2026)
 
-- **Publié : 0.9.0**. 0.10 (cadrage, flou/luminosité) et 0.11 (archiver, modèles, périodes) codées sur `claude/project-thread-ro9ti7`, compilation à faire au « top » de l'utilisateur. Prochaine : 0.12 (attendre l'utilisateur).
+- **Publié : 0.11.1** (ergonomie, nettoyage, wiki, mentions légales). 0.11.2 (interface plus intuitive : barre, Élèves, Ateliers, Photos, choix d'atelier) codée sur `claude/project-thread-07dga9`, PR 4 non fusionnée, compilation à faire au « top » de l'utilisateur. 0.12 (audio) reportée par l'utilisateur.
 - Plan : 0.12 « Je raconte » (option dans Réglages, gros bouton micro, analyse RGPD à mettre à jour avant : permission micro) ; 0.13 planches d'export (à définir avec l'utilisateur d'abord : titre, compétences, cadrage, disposition ; sortie Imprimer/PDF).
 - Mis de côté : file « À valider », consignes sonores, partage d'ateliers, photo prise par l'enseignant pour un élève, détection du code de verrouillage ; ensuite : montée du Compose BOM, mode sombre.
 - À faire par l'utilisateur : ajouter les secrets de signature ; tester sur la tablette (mode classe, caméra, sauvegarde/restauration) ; démarches RGPD (DPD, note aux familles).

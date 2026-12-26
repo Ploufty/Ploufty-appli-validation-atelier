@@ -12,10 +12,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -67,7 +69,7 @@ fun PrivacyPanel(vm: AppViewModel) {
         Text("Confidentialité", color = Navy, fontWeight = FontWeight.Bold, fontSize = 17.sp)
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Hint("• Enregistré : prénom, avatar ou photo de l’élève (facultative), photos des réalisations, date, compétences.")
-            Hint("• Où : uniquement sur cette tablette. Foteli n’a pas accès à Internet ; rien n’est envoyé ni publié.")
+            Hint("• Où : sur cette tablette, et dans les sauvegardes que vous créez. Foteli n’a pas accès à Internet ; rien n’est envoyé ni publié.")
             Hint("• Combien de temps : l’année scolaire. Effacez la classe en fin d’année (zone rouge ci-dessous).")
             Hint("• Familles : elles peuvent demander à voir ou à faire effacer les photos de leur enfant (onglet Photos › Par élève).")
             Hint("• Responsable : l’IA-DASEN ; contact : le délégué à la protection des données de l’académie.")
@@ -79,6 +81,26 @@ fun PrivacyPanel(vm: AppViewModel) {
             }
         } else {
             Hint("Aucune photo de plus d’un an.")
+        }
+        LegalNotice()
+    }
+}
+
+/** Mentions légales (docs/mentions-legales.md, embarqué à la compilation), dépliées sur place. « ## » = rubrique, « - » = point. */
+@Composable
+private fun LegalNotice() {
+    var open by rememberSaveable { mutableStateOf(false) }
+    SecondaryButton(if (open) "Masquer les mentions légales" else "Mentions légales et droits des familles", { open = !open })
+    if (!open) return
+    val context = LocalContext.current
+    val sections = remember {
+        val text = runCatching { context.assets.open("mentions-legales.md").bufferedReader().readText() }.getOrDefault("")
+        text.split("\n## ").drop(1).map { it.lines().filter(String::isNotBlank) }
+    }
+    sections.forEach { lines ->
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(lines.first(), color = Navy, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            lines.drop(1).forEach { Hint("• " + it.removePrefix("- ")) }
         }
     }
 }

@@ -1,5 +1,7 @@
 package io.github.ploufty.foteli.ui
 
+import androidx.compose.runtime.SideEffect
+import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -117,13 +119,22 @@ fun EditWorkshopScreen(workshop: Workshop?, workshops: List<Workshop>, traces: L
     var model by remember(workshop) { mutableStateOf(workshop?.image?.takeIf { ImageKeys.isPhoto(it) }) }
     var selected by remember(workshop) { mutableStateOf(workshop?.competencies.orEmpty()) }
     var front by remember(workshop) { mutableStateOf(workshop?.frontCamera ?: false) }
+    val changed = title != workshop?.title.orEmpty() || image != (workshop?.image ?: WorkshopImage.PUZZLE.key) ||
+        selected != workshop?.competencies.orEmpty() || front != (workshop?.frontCamera ?: false)
+    SideEffect { vm.unsavedWorkshop = changed }
+    vm.pendingLeave?.let { target ->
+        AlertDialog(
+            onDismissRequest = { vm.stay() },
+            title = { Text("Quitter sans enregistrer ?") },
+            text = { Text("Les changements de cet atelier seront perdus.", fontSize = 16.sp) },
+            confirmButton = { DangerButton("Quitter sans enregistrer", { vm.go(target) }) },
+            dismissButton = { SecondaryButton("Continuer l’atelier", { vm.stay() }) },
+        )
+    }
     val toggle: (String) -> Unit = { id -> selected = if (id in selected) selected - id else selected + id }
 
     val details: @Composable ColumnScope.() -> Unit = {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            SecondaryButton("← Ateliers", { vm.go(Screen.Teacher(TeacherTab.WORKSHOPS)) })
-            Heading(if (workshop == null) "Nouvel atelier" else "Modifier l’atelier")
-        }
+        BackTitle("Ateliers", if (workshop == null) "Nouvel atelier" else "Modifier l’atelier", { vm.leave(Screen.Teacher(TeacherTab.WORKSHOPS)) })
         WorkshopDetails(
             title = title,
             onTitle = { title = it },
@@ -207,10 +218,9 @@ private fun WorkshopDetails(
             keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
             modifier = Modifier.fillMaxWidth(),
         )
-
     }
     WhitePanel {
-        Text("Compétences choisies (${selected.size})", color = Navy, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        PanelTitle("Compétences choisies (${selected.size})")
         if (selected.isEmpty()) Hint("Aucune pour l’instant : cherchez un mot à droite (ex. « puzzle »), puis touchez la compétence.")
         selected.forEach { id ->
             val c = ref[id]
@@ -246,23 +256,18 @@ private fun WorkshopDetails(
     WhitePanel {
         Text("Image pour les enfants", color = Navy, fontWeight = FontWeight.Bold)
         val tiles = listOfNotNull(model?.let { it to "Photo du modèle" }) + WorkshopImage.entries.map { it.key to it.label }
-        tiles.chunked(4).forEach { line ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                line.forEach { (key, label) ->
-                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        WorkshopArt(
-                            key,
-                            Modifier
-                                .fillMaxWidth()
-                                .height(72.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .border(3.dp, if (image == key) Blue else Color.Transparent, RoundedCornerShape(10.dp))
-                                .clickable { onImage(key) },
-                        )
-                        Text(label, color = Muted, fontSize = 13.sp, maxLines = 1)
-                    }
-                }
-                repeat(4 - line.size) { Box(Modifier.weight(1f)) }
+        CardGrid(tiles, 4, gap = 8.dp) { (key, label), m ->
+            Column(m, horizontalAlignment = Alignment.CenterHorizontally) {
+                WorkshopArt(
+                    key,
+                    Modifier
+                        .fillMaxWidth()
+                        .height(72.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .border(3.dp, if (image == key) Blue else Color.Transparent, RoundedCornerShape(10.dp))
+                        .clickable { onImage(key) },
+                )
+                Text(label, color = Muted, fontSize = 13.sp, maxLines = 1)
             }
         }
         SecondaryButton(if (model == null) "📷 Photographier le modèle" else "📷 Reprendre la photo du modèle", onPhoto)
@@ -282,9 +287,7 @@ private fun SaveBar(workshop: Workshop?, title: String, image: String, selected:
         Modifier
             .fillMaxWidth()
             .padding(top = 12.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(Color.White)
-            .border(1.dp, Line, RoundedCornerShape(14.dp))
+            .card()
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -301,8 +304,8 @@ private fun SaveBar(workshop: Workshop?, title: String, image: String, selected:
             if (workshop?.active == true) {
                 PrimaryButton("Enregistrer", { vm.saveWorkshop(workshop.id, title, image, selected, front, activate = false) }, enabled = ready)
             } else {
-                PrimaryButton("Enregistrer et activer", { vm.saveWorkshop(workshop?.id, title, image, selected, front, activate = true) }, enabled = ready)
-                SecondaryButton("Sans activer", { if (ready) vm.saveWorkshop(workshop?.id, title, image, selected, front, activate = false) })
+                PrimaryButton("Enregistrer et montrer aux enfants", { vm.saveWorkshop(workshop?.id, title, image, selected, front, activate = true) }, enabled = ready)
+                SecondaryButton("Garder caché", { vm.saveWorkshop(workshop?.id, title, image, selected, front, activate = false) }, enabled = ready)
             }
         }
     }
@@ -320,7 +323,7 @@ private fun DeleteWorkshopZone(workshop: Workshop, traces: List<Trace>, vm: AppV
                 "Supprimer « ${workshop.title} » : aucune photo dans cet atelier pour l’instant."
             } else {
                 "Supprimer « ${workshop.title} » efface aussi ${if (own.size > 1) "ses" else "sa"} ${photos(own.size)} " +
-                    "($kids élève${if (kids > 1) "s" else ""}). Pour garder les photos, désactivez plutôt l’atelier."
+                    "(${plural(kids, "élève")}). Pour garder les photos, désactivez plutôt l’atelier."
             },
             color = Navy,
             fontSize = 16.sp,
@@ -352,13 +355,11 @@ private fun CompetencyPicker(selected: List<String>, onToggle: (String) -> Unit,
 
     Column(
         modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(Color.White)
-            .border(1.dp, Line, RoundedCornerShape(14.dp))
+            .card()
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Ajouter des compétences", color = Navy, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        PanelTitle("Ajouter des compétences")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PickerTab.entries.forEach { t -> Chip(t.label, tab == t) { tab = t } }
         }
@@ -405,17 +406,16 @@ private fun CompetencyPicker(selected: List<String>, onToggle: (String) -> Unit,
                     if (results.isEmpty()) {
                         Hint("Aucune compétence trouvée${if (levels.size < 3) " pour ${levels.sorted().joinToString(", ")}" else ""}. Essayez un autre mot, ou l’onglet « Parcourir ».")
                     } else {
-                        Hint("${results.size} résultat${if (results.size > 1) "s" else ""}")
+                        Hint(plural(results.size, "résultat"))
                         CompetencyList(results, selected, onToggle, terms, Modifier.weight(1f))
                     }
                 }
             }
             PickerTab.BROWSE -> {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ref.domains.take(3).forEach { (code, _) -> Chip(domainLabel(code), domain == code) { domain = code; subdomain = null } }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ref.domains.drop(3).forEach { (code, _) -> Chip(domainLabel(code), domain == code) { domain = code; subdomain = null } }
+                ref.domains.chunked(3).forEach { line ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        line.forEach { (code, _) -> Chip(domainLabel(code), domain == code) { domain = code; subdomain = null } }
+                    }
                 }
                 val d = domain
                 if (d == null) {

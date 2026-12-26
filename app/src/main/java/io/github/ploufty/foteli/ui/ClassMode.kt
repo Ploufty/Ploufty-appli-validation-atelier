@@ -55,7 +55,7 @@ fun rememberClassMode(vm: AppViewModel): ClassMode {
         start = {
             vm.classModeHelpSeen()
             activity?.startLockTask()
-            vm.go(Screen.Home)
+            vm.leave(Screen.Home)
         },
         stop = { activity?.stopLockTask() },
         openSecuritySettings = {
@@ -69,7 +69,7 @@ fun rememberClassMode(vm: AppViewModel): ClassMode {
 fun ClassModePanel(vm: AppViewModel) {
     val mode = LocalClassMode.current
     WhitePanel {
-        Text("Mode classe", color = Navy, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        PanelTitle("Mode classe")
         if (mode.active) {
             Hint("Actif : les enfants ne peuvent pas sortir de Foteli.")
             SecondaryButton("🔓 Quitter le mode classe", mode.stop)
@@ -85,7 +85,14 @@ fun ClassModePanel(vm: AppViewModel) {
                 PrimaryButton("🔒 Lancer le mode classe", mode.start)
                 SecondaryButton("Ouvrir les paramètres de sécurité", mode.openSecuritySettings)
             }
-            Hint("Pour en sortir : appui long de 3 s en haut à droite, code PIN, puis « Quitter le mode classe ».")
+            Hint("Pour en sortir : appui long de 3 s en haut à droite, code PIN, puis « Déverrouiller ».")
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("« Donner aux enfants » verrouille la tablette", color = Navy, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Hint("Désactivé, ce bouton ouvre seulement l’accueil des élèves.")
+            }
+            Switch(checked = vm.lockOnGive, onCheckedChange = { vm.chooseLockOnGive(it) })
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {

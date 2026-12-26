@@ -5,15 +5,21 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.os.SystemClock
+import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.room.withTransaction
+import io.github.ploufty.foteli.data.Backup
+import io.github.ploufty.foteli.data.BackupContent
+import io.github.ploufty.foteli.data.BackupCrypto
 import io.github.ploufty.foteli.data.FoteliDatabase
 import io.github.ploufty.foteli.data.ImageKeys
-import io.github.ploufty.foteli.data.PhotoQuality
 import io.github.ploufty.foteli.data.Periods
+import io.github.ploufty.foteli.data.PhotoQuality
 import io.github.ploufty.foteli.data.PhotoStore
 import io.github.ploufty.foteli.data.Referentiel
 import io.github.ploufty.foteli.data.Settings
@@ -21,10 +27,6 @@ import io.github.ploufty.foteli.data.Student
 import io.github.ploufty.foteli.data.StudentLook
 import io.github.ploufty.foteli.data.Trace
 import io.github.ploufty.foteli.data.Workshop
-import androidx.room.withTransaction
-import io.github.ploufty.foteli.data.Backup
-import io.github.ploufty.foteli.data.BackupContent
-import io.github.ploufty.foteli.data.BackupCrypto
 import io.github.ploufty.foteli.security.BackupPassword
 import io.github.ploufty.foteli.security.PinRules
 import io.github.ploufty.foteli.security.RescueCode
@@ -54,41 +56,47 @@ sealed interface Screen {
     data class ShowRescue(val code: String, val reset: Boolean) : Screen
     data object ClassName : Screen
 
+    /** Écrans touchés par les enfants. */
+    sealed interface InChildSpace : Screen
+
+    /** Écrans de l'espace enseignant : appareil photo demandé ici, fermeture automatique après 5 min. */
+    sealed interface InTeacherSpace : Screen
+
     // Espace élève
-    data object Home : Screen
+    data object Home : InChildSpace
     /** L'enfant a touché son robot : il choisit son atelier (mode B). */
-    data class ChooseWorkshop(val studentId: Long) : Screen
+    data class ChooseWorkshop(val studentId: Long) : InChildSpace
     /** Appareil photo pour l'atelier choisi (workshopId = null : photo libre, rangée dans Souvenirs). */
-    data class Camera(val studentId: Long, val workshopId: Long?) : Screen
+    data class Camera(val studentId: Long, val workshopId: Long?) : InChildSpace
     /** Photo prise, pas encore validée : ✅ l'enregistre, ↻ l'efface. [issue] : photo sombre ou floue, ↻ mis en avant. */
-    data class Review(val studentId: Long, val workshopId: Long?, val file: String, val issue: PhotoQuality.Issue? = null) : Screen
+    data class Review(val studentId: Long, val workshopId: Long?, val file: String, val issue: PhotoQuality.Issue? = null) : InChildSpace
     /** Coche de réussite, puis retour à l'accueil. */
-    data class Bravo(val studentId: Long) : Screen
+    data class Bravo(val studentId: Long) : InChildSpace
 
     // Accès enseignant
     data object PinEntry : Screen
     data object RescueEntry : Screen
 
     // Espace enseignant
-    data class Teacher(val tab: TeacherTab = TeacherTab.CLASS) : Screen
-    data class EditStudent(val studentId: Long?) : Screen
-    data object BulkAdd : Screen
-    data class EditWorkshop(val workshopId: Long?) : Screen
+    data class Teacher(val tab: TeacherTab = TeacherTab.CLASS) : InTeacherSpace
+    data class EditStudent(val studentId: Long?) : InTeacherSpace
+    data object BulkAdd : InTeacherSpace
+    data class EditWorkshop(val workshopId: Long?) : InTeacherSpace
     /** Qui est passé à cet atelier (workshopId = null : Souvenirs). */
-    data class WorkshopPhotos(val workshopId: Long?) : Screen
-    data class StudentPhotos(val studentId: Long) : Screen
+    data class WorkshopPhotos(val workshopId: Long?) : InTeacherSpace
+    data class StudentPhotos(val studentId: Long) : InTeacherSpace
     /** Une photo en grand ; [back] : l'écran d'où l'on vient. */
-    data class PhotoView(val traceId: Long, val back: Screen) : Screen
+    data class PhotoView(val traceId: Long, val back: Screen) : InTeacherSpace
     /** Restaurer une sauvegarde choisie par l'enseignant ([firstLaunch] : depuis l'écran de bienvenue). */
     data class Restore(val uri: String, val firstLaunch: Boolean) : Screen
-    /** Aide : le guide de l'enseignant (docs/guide-enseignant.md). */
-    data object Help : Screen
+    /** Wiki de l'enseignant (docs/wiki.md), bouton « Aide ». */
+    data object Help : InTeacherSpace
 }
 
 enum class TeacherTab { CLASS, WORKSHOPS, PHOTOS, SETTINGS }
 
 /** Onglet Photos : tableau de suivi, par atelier, ou par élève. */
-enum class PhotosView(val label: String) { BOARD("Suivi"), WORKSHOP("Par atelier"), STUDENT("Par élève") }
+enum class PhotosView(val label: String) { BOARD("Tableau"), WORKSHOP("Par atelier"), STUDENT("Par élève") }
 
 /** Appareil photo de l'enseignant (photo du modèle), affiché par-dessus l'écran en cours. */
 class TeacherCameraRequest(val front: Boolean, val onPhoto: (File) -> Unit)
@@ -98,6 +106,12 @@ const val MAX_COMFORTABLE_CARDS = 6
 
 private const val CHILD_IDLE_MS = 60_000L
 private const val TEACHER_IDLE_MS = 5 * 60_000L
+
+/**
+ * Côté enfants, un écran qui vient d'apparaître ne répond pas tout de suite : le deuxième coup d'un
+ * double appui ne choisit pas un atelier, ne prend pas une photo et ne la valide pas par erreur.
+ */
+private const val CHILD_TAP_GUARD_MS = 700L
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val db = FoteliDatabase.get(app)
@@ -150,6 +164,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         prefs.edit().putBoolean("ecran_allume", on).apply()
     }
 
+    /** « Donner aux enfants » verrouille aussi la tablette (mode classe). */
+    var lockOnGive by mutableStateOf(prefs.getBoolean("verrouiller_en_donnant", true))
+        private set
+
+    fun chooseLockOnGive(on: Boolean) {
+        lockOnGive = on
+        prefs.edit().putBoolean("verrouiller_en_donnant", on).apply()
+    }
+
     fun classModeHelpSeen() {
         classModeKnown = true
         prefs.edit().putBoolean("mode_classe_explique", true).apply()
@@ -177,6 +200,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private var pendingRestore: BackupContent? = null
 
     private val restoreStaging get() = File(getApplication<Application>().cacheDir, "restauration")
+
+    /** Restauration abandonnée : ses photos déchiffrées ne restent pas sur la tablette. */
+    private fun dropPendingRestore() {
+        pendingRestore = null
+        restoreStaging.deleteRecursively()
+    }
 
     fun setBackupPassword(password: String) {
         backupPassword.save(password)
@@ -226,6 +255,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Ouvre la sauvegarde avec son mot de passe ; rien n'est remplacé avant la confirmation. */
     suspend fun readBackup(state: Screen.Restore, password: String): Result<BackupContent> {
         backupBusy = true
+        pendingRestore = null
         return try {
             val content = withContext(Dispatchers.IO) {
                 val input = getApplication<Application>().contentResolver.openInputStream(android.net.Uri.parse(state.uri))
@@ -241,6 +271,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         } catch (e: Exception) {
             Result.failure(Exception("Lecture impossible : ${e.message ?: "erreur inconnue"}."))
         } finally {
+            // Lecture ratée, ou écran quitté pendant la lecture.
+            if (pendingRestore == null) dropPendingRestore()
             backupBusy = false
         }
     }
@@ -294,7 +326,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     init {
         viewModelScope.launch {
             // Une photo jamais validée (appli fermée en cours de route) ne survit pas.
-            withContext(Dispatchers.IO) { photos.clearPending() }
+            // De même pour une restauration jamais confirmée.
+            withContext(Dispatchers.IO) {
+                photos.clearPending()
+                restoreStaging.deleteRecursively()
+            }
             customRobots = withContext(Dispatchers.IO) { photos.customRobotIds() }
             val s = dao.settingsNow()
             if (screen == Screen.Loading) {
@@ -309,8 +345,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 when (screen) {
                     is Screen.ChooseWorkshop, is Screen.Camera, is Screen.Review, is Screen.Bravo, Screen.PinEntry, Screen.RescueEntry ->
                         if (idle > CHILD_IDLE_MS) go(Screen.Home)
-                    is Screen.Teacher, is Screen.EditStudent, Screen.BulkAdd, is Screen.EditWorkshop,
-                    is Screen.WorkshopPhotos, is Screen.StudentPhotos, is Screen.PhotoView, Screen.Help ->
+                    is Screen.InTeacherSpace ->
                         if (settings.value?.autoCloseTeacher != false && idle > TEACHER_IDLE_MS) go(Screen.Home)
                     else -> Unit
                 }
@@ -322,13 +357,49 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         lastInteraction = System.currentTimeMillis()
     }
 
+    private var shownAt = 0L
+
+    /** Vrai juste après un changement d'écran côté enfants : les touchers sont ignorés. */
+    fun ignoreTouches() = screen is Screen.InChildSpace && SystemClock.elapsedRealtime() - shownAt < CHILD_TAP_GUARD_MS
+
+    /** Éditeur d'atelier : des changements ne sont pas enregistrés. */
+    var unsavedWorkshop = false
+
+    /** Écran demandé pendant une saisie non enregistrée, en attente de « Quitter sans enregistrer ? ». */
+    var pendingLeave by mutableStateOf<Screen?>(null)
+        private set
+
+    /** Quitter l'écran à la demande de l'enseignant ; [go] quitte sans rien demander. */
+    fun leave(target: Screen) {
+        if (unsavedWorkshop) pendingLeave = target else go(target)
+    }
+
+    fun stay() {
+        touch()
+        pendingLeave = null
+    }
+
+    private val scrolls = mutableMapOf<Screen, ScrollState>()
+
+    /** Position de défilement des onglets et des listes de photos, retrouvée au retour (null : toujours en haut, comme Réglages). */
+    fun scrollOf(s: Screen): ScrollState? =
+        if ((s is Screen.Teacher && s.tab != TeacherTab.SETTINGS) || s is Screen.WorkshopPhotos || s is Screen.StudentPhotos) scrolls.getOrPut(s) { ScrollState(0) } else null
+
     fun go(target: Screen) {
         touch()
+        shownAt = SystemClock.elapsedRealtime()
         // Une photo non validée est effacée immédiatement (↻, retour, inactivité) : docs/v0/donnees.md § 7.
         val previous = screen
         if (previous is Screen.Review && target !is Screen.Bravo) File(previous.file).delete()
-        if (target == Screen.Home) photos.clearPending()
+        // Jamais pendant une lecture ou une restauration en cours : elles nettoient elles-mêmes à la fin.
+        if (previous is Screen.Restore && !backupBusy) dropPendingRestore()
+        if (target == Screen.Home) {
+            photos.clearPending()
+            scrolls.clear()
+        }
         teacherCamera = null
+        unsavedWorkshop = false
+        pendingLeave = null
         screen = target
     }
 
@@ -343,7 +414,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             is Screen.Camera -> go(Screen.ChooseWorkshop(s.studentId))
             is Screen.Review -> retake(s)
             is Screen.EditStudent, Screen.BulkAdd -> go(Screen.Teacher(TeacherTab.CLASS))
-            is Screen.EditWorkshop -> go(Screen.Teacher(TeacherTab.WORKSHOPS))
+            is Screen.EditWorkshop -> leave(Screen.Teacher(TeacherTab.WORKSHOPS))
             is Screen.WorkshopPhotos, is Screen.StudentPhotos -> go(Screen.Teacher(TeacherTab.PHOTOS))
             is Screen.PhotoView -> go(s.back)
             Screen.Help -> go(Screen.Teacher())
@@ -487,31 +558,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // ---------- Accès enseignant ----------
 
     /** Vérifie le PIN. Renvoie un message d'erreur, ou null si le code est juste. */
-    suspend fun tryPin(pin: String): String? {
-        val s = dao.settingsNow() ?: return "Réglages introuvables."
-        if (s.pinLockedUntil > System.currentTimeMillis()) return null
-        val ok = withContext(Dispatchers.Default) { Secrets.verify(pin, s.pinHash) }
-        if (ok) {
-            dao.saveSettings(s.copy(failedPinAttempts = 0, pinLockedUntil = 0))
-            go(Screen.Teacher())
-            return null
-        }
-        recordFailure(s)
-        return "Code incorrect."
-    }
+    suspend fun tryPin(pin: String): String? = tryCode(pin, Settings::pinHash, "Code incorrect.", Screen.Teacher())
 
     /** Code de secours : mêmes règles de blocage que le PIN (essais faux cumulés). */
-    suspend fun tryRescue(input: String): String? {
+    suspend fun tryRescue(input: String): String? =
+        tryCode(RescueCode.normalize(input), Settings::rescueHash, "Code de secours incorrect.", Screen.ChoosePin(reset = true))
+
+    private suspend fun tryCode(code: String, hash: (Settings) -> String, wrong: String, next: Screen): String? {
         val s = dao.settingsNow() ?: return "Réglages introuvables."
         if (s.pinLockedUntil > System.currentTimeMillis()) return null
-        val ok = withContext(Dispatchers.Default) { Secrets.verify(RescueCode.normalize(input), s.rescueHash) }
-        if (ok) {
-            dao.saveSettings(s.copy(failedPinAttempts = 0, pinLockedUntil = 0))
-            go(Screen.ChoosePin(reset = true))
-            return null
+        if (!withContext(Dispatchers.Default) { Secrets.verify(code, hash(s)) }) {
+            recordFailure(s)
+            return wrong
         }
-        recordFailure(s)
-        return "Code de secours incorrect."
+        dao.saveSettings(s.copy(failedPinAttempts = 0, pinLockedUntil = 0))
+        go(next)
+        return null
     }
 
     private suspend fun recordFailure(s: Settings) {
@@ -616,49 +678,30 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------- Réglages ----------
 
-    fun renameClass(name: String) {
-        viewModelScope.launch {
-            val current = dao.settingsNow() ?: return@launch
-            dao.saveSettings(current.copy(className = name.trim()))
-        }
+    private fun updateSettings(change: (Settings) -> Settings) {
+        viewModelScope.launch { dao.settingsNow()?.let { dao.saveSettings(change(it)) } }
     }
 
-    fun setAutoClose(enabled: Boolean) {
-        viewModelScope.launch {
-            val current = dao.settingsNow() ?: return@launch
-            dao.saveSettings(current.copy(autoCloseTeacher = enabled))
-        }
-    }
+    fun renameClass(name: String) = updateSettings { it.copy(className = name.trim()) }
+
+    fun setAutoClose(enabled: Boolean) = updateSettings { it.copy(autoCloseTeacher = enabled) }
 
     /** 0 = période automatique (d'après la date), 1 à 5 = période choisie. */
-    fun setPeriod(period: Int) {
-        viewModelScope.launch {
-            val current = dao.settingsNow() ?: return@launch
-            dao.saveSettings(current.copy(period = period))
-        }
-    }
+    fun setPeriod(period: Int) = updateSettings { it.copy(period = period) }
 
-    fun setFreeMode(enabled: Boolean) {
-        viewModelScope.launch {
-            val current = dao.settingsNow() ?: return@launch
-            dao.saveSettings(current.copy(freeMode = enabled))
-        }
-    }
+    fun setFreeMode(enabled: Boolean) = updateSettings { it.copy(freeMode = enabled) }
 
-    fun setFreeModeFrontCamera(front: Boolean) {
-        viewModelScope.launch {
-            val current = dao.settingsNow() ?: return@launch
-            dao.saveSettings(current.copy(freeModeFrontCamera = front))
-        }
-    }
+    fun setFreeModeFrontCamera(front: Boolean) = updateSettings { it.copy(freeModeFrontCamera = front) }
 
-    /** « Tout effacer » : élèves, ateliers et photos sont supprimés ; PIN, code de secours et réglages restent. */
+    /** « Tout effacer » : élèves, ateliers, photos, avatars ajoutés et nom de classe ; PIN, code de secours et réglages restent. */
     fun wipeClass() {
         viewModelScope.launch {
             dao.deleteAllTraces()
             dao.deleteAllStudents()
             dao.deleteAllWorkshops()
+            dao.settingsNow()?.let { dao.saveSettings(it.copy(className = "")) }
             withContext(Dispatchers.IO) { photos.deleteAll() }
+            customRobots = emptyList()
             go(Screen.Teacher(TeacherTab.CLASS))
         }
     }
@@ -842,6 +885,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     "photos-workshop" -> Screen.WorkshopPhotos(ws.first().id)
                     "photo" -> Screen.PhotoView(dao.tracesNow().first().id, Screen.WorkshopPhotos(ws.first().id))
                     "pin" -> Screen.PinEntry
+                    "wiki" -> Screen.Help
+                    "settings" -> Screen.Teacher(TeacherTab.SETTINGS)
                     else -> Screen.Home
                 },
             )

@@ -13,8 +13,8 @@ android {
         applicationId = "io.github.ploufty.foteli"
         minSdk = 33
         targetSdk = 35
-        versionCode = 15
-        versionName = "0.11.0"
+        versionCode = 17
+        versionName = "0.11.2"
     }
 
     // La clé de signature n'est jamais dans le dépôt : GitHub Actions la fournit
@@ -62,8 +62,10 @@ android {
 
 val copyReferentiel by tasks.registering(Copy::class) {
     from(rootProject.file("references/referentiel-competences.csv"))
-    // Guide de l'enseignant : un seul texte, affiché dans l'appli et lisible sur GitHub.
-    from(rootProject.file("docs/guide-enseignant.md"))
+    // Wiki de l'enseignant : un seul texte, affiché dans l'appli et lisible sur GitHub.
+    from(rootProject.file("docs/wiki.md"))
+    // Mentions légales et données personnelles : Réglages › Confidentialité.
+    from(rootProject.file("docs/mentions-legales.md"))
     into(layout.buildDirectory.dir("generated/referentiel"))
 }
 tasks.named("preBuild") { dependsOn(copyReferentiel) }

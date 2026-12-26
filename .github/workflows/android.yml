@@ -148,6 +148,8 @@ jobs:
             ![Tableau de suivi des ateliers](https://github.com/${{ github.repository }}/releases/download/v${{ env.VERSION }}/capture-15-tableau-de-suivi.png)
             ![Qui est passé à l'atelier](https://github.com/${{ github.repository }}/releases/download/v${{ env.VERSION }}/capture-13-qui-est-passe.png)
             ![Une photo en grand](https://github.com/${{ github.repository }}/releases/download/v${{ env.VERSION }}/capture-14-photo-en-grand.png)
+            ![Wiki de l'enseignant](https://github.com/${{ github.repository }}/releases/download/v${{ env.VERSION }}/capture-16-wiki.png)
+            ![Réglages et confidentialité](https://github.com/${{ github.repository }}/releases/download/v${{ env.VERSION }}/capture-17-reglages.png)
             ![L'enfant choisit son atelier](https://github.com/${{ github.repository }}/releases/download/v${{ env.VERSION }}/capture-9-enfant-choisit.png)
             ![Appareil photo de l'enfant](https://github.com/${{ github.repository }}/releases/download/v${{ env.VERSION }}/capture-10-appareil-photo.png)
             ![L'enfant garde ou reprend sa photo](https://github.com/${{ github.repository }}/releases/download/v${{ env.VERSION }}/capture-11-garder-ou-reprendre.png)
@@ -235,6 +237,12 @@ jobs:
             adb shell am start -W -S -n io.github.ploufty.foteli/.MainActivity --ez demo true --es screen photo
             sleep 6
             adb exec-out screencap -p > capture-14-photo-en-grand.png
+            adb shell am start -W -S -n io.github.ploufty.foteli/.MainActivity --ez demo true --es screen wiki
+            sleep 6
+            adb exec-out screencap -p > capture-16-wiki.png
+            adb shell am start -W -S -n io.github.ploufty.foteli/.MainActivity --ez demo true --es screen settings
+            sleep 6
+            adb exec-out screencap -p > capture-17-reglages.png
             adb shell am start -W -S -n io.github.ploufty.foteli/.MainActivity --ez demo true --es screen choose
             sleep 6
             adb exec-out screencap -p > capture-9-enfant-choisit.png
