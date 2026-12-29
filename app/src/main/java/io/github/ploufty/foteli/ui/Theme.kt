@@ -64,6 +64,7 @@ val RedSoft = Color(0xFFFFF1F0)
 val Note = Color(0xFFFDF3DC)
 val NoteLine = Color(0xFFF1D98A)
 val NoteInk = Color(0xFF5B4A12)
+val LateInk = Color(0xFF8A5A00)     // à faire bientôt (sauvegarde en retard)
 
 // Domaines du référentiel = jetons --f-dom-* (texte sur teinte 12 % ≥ 4,8:1, blanc sur plein ≥ 5,7:1).
 val DomLan = Color(0xFF2557C7)

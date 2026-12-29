@@ -23,6 +23,12 @@ object FoteliIcons {
     val Check = icon("fait", "M4.5 12.5l5 5 10-11")
     val More = icon("plus", circle(5f, 12f, 0.8f), circle(12f, 12f, 0.8f), circle(19f, 12f, 0.8f))
 
+    val Save = icon("sauvegarde", "M12 3v11M7.5 10l4.5 4.5L16.5 10M4 20h16")
+    val Robot = icon("avatar", "M8 7h8a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-5a4 4 0 0 1 4-4zM12 7V3.5M9 12.5v0.1M15 12.5v0.1M9.5 16h5")
+    val Shield = icon("confidentialite", "M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z")
+    val Trash = icon("effacer", "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13")
+    val Search = icon("chercher", circle(11f, 11f, 6.5f), "M16 16l4.5 4.5")
+
     private fun circle(x: Float, y: Float, r: Float) = "M${x - r} ${y}a$r $r 0 1 0 ${2 * r} 0a$r $r 0 1 0 ${-2 * r} 0z"
 
     private fun square(x: Float, y: Float) = "M${x + 2} ${y}h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2z"

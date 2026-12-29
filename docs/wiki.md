@@ -28,7 +28,7 @@ Prise en main pas à pas. Ce texte est aussi affiché dans l'appli : bouton « A
 
 ## 2. Entrer et sortir de l'espace enseignant
 - **Entrer** : sur l'accueil des élèves, appui de 3 secondes dans le coin en haut à droite, puis le code PIN. Ce geste est expliqué une seule fois, au premier passage, et rien ne le signale aux enfants.
-- **Sortir** : bouton jaune **« Donner aux enfants »** : il ouvre l'accueil des élèves et verrouille la tablette (voir § 6). Sans action, l'espace se referme seul après 5 minutes (désactivable dans Réglages).
+- **Sortir** : bouton jaune **« Donner aux enfants »** : il ouvre l'accueil des élèves et verrouille la tablette (voir § 6). Sans action, l'espace se referme seul après 5 minutes (désactivable dans Réglages › Pendant la classe).
 - **PIN oublié** : « Code oublié ? » sous le clavier, puis le code de secours, puis un nouveau PIN.
 
 ## 3. La classe : élèves et avatars
@@ -44,17 +44,12 @@ Prise en main pas à pas. Ce texte est aussi affiché dans l'appli : bouton « A
 - **Supprimer un élève** : en bas de sa fiche, zone rouge. Il faut retaper son prénom, et ses photos sont effacées avec lui.
 
 ## 4. Les ateliers
-- **Créer** : Ateliers › « Nouvel atelier ». L'écran a 2 colonnes : l'atelier à gauche, les compétences à droite.
-  - **Titre** : « OK » sur le clavier le referme.
-  - **Compétences** :
-    - **🔍 Rechercher** : tapez un mot, même un mot de la classe (« kapla », « perles », « peinture ») ;
-    - **📚 Parcourir** : par domaine du programme ;
-    - **⭐ Déjà utilisées** : celles de vos autres ateliers.
-
-    Les puces PS, MS et GS filtrent les niveaux, et un toucher ajoute ou retire une compétence.
-  - **Image pour les enfants** : une illustration, ou mieux, **« Photographier le modèle »**.
-  - **Caméra des enfants** : arrière (production posée) ou avant (posture, mime).
-- **Enregistrer** : « Enregistrer et montrer aux enfants » (l'atelier apparaît tout de suite chez eux), ou « Garder caché » pour le préparer à l'avance.
+- **Créer** : Ateliers › « Nouvel atelier », puis trois étapes sur le même écran :
+  1. **Son nom** : « OK » sur le clavier le referme.
+  2. **Ce que voient les enfants** : le mieux est de **photographier le modèle** à reproduire ; sinon, « Autre image » propose des illustrations. « L'enfant se photographie lui-même » utilise la caméra avant, pour une posture ou un mime.
+  3. **Ce qu'ils apprennent** : tapez un mot, même un mot de la classe (« kapla », « perles », « peinture »), puis touchez une compétence pour l'ajouter ou la retirer. Sans rien taper, Foteli propose celles de vos autres ateliers. « Tout le programme » les parcourt par domaine, et le menu PS, MS, GS choisit les niveaux.
+- **Enregistrer** : « Enregistrer et montrer aux enfants » (l'atelier apparaît tout de suite chez eux), ou « Garder caché » pour le préparer à l'avance. Les boutons sont en haut de l'écran (en bas sur un petit écran).
+- **Supprimer** : dans l'atelier, bouton « ••• », puis retaper son nom. Ses photos sont effacées avec lui ; pour les garder, archivez plutôt l'atelier.
 - **Quitter sans enregistrer** : si l'atelier a changé, Foteli demande confirmation avant de quitter l'éditeur. Seule la fermeture automatique (5 min sans action) ne demande rien.
 - **Au quotidien** : les ateliers sont rangés en deux groupes, « Montrés aux enfants » et « Cachés pour l'instant ». L'interrupteur fait passer un atelier de l'un à l'autre ; « Tout cacher » en fin de séance.
 - **Modifier** : touchez la carte de l'atelier.
@@ -69,8 +64,8 @@ Prise en main pas à pas. Ce texte est aussi affiché dans l'appli : bouton « A
 3. Il prend la photo avec l'un des **deux gros déclencheurs**. Si l'atelier a une **photo du modèle**, elle apparaît en transparence sur l'écran : l'enfant cadre sa réalisation de la même façon.
 4. Il regarde sa photo : **✅** pour la garder, **↻** pour la refaire. Si la photo est **trop sombre** (lune) ou **floue**, un pictogramme jaune s'affiche et **↻** grossit doucement ; l'enfant peut quand même la garder.
 5. Une grande coche verte s'affiche, puis l'appli revient à l'accueil.
-- **Mode libre** (Réglages) : un bouton violet « Photo libre » ; les photos vont dans **Souvenirs**.
-- **La lune qui dort** : aucun atelier montré et mode libre coupé, ou appareil photo non autorisé.
+- **Photo libre** (Réglages › Pendant la classe) : un bouton violet « Photo libre » ; les photos vont dans **Souvenirs**.
+- **La lune qui dort** : aucun atelier montré et photo libre coupée, ou appareil photo non autorisé.
 - **Sécurité** : 1 minute sans toucher ramène à l'accueil, et une photo non gardée est effacée.
 
 ## 6. Le mode classe
@@ -79,26 +74,26 @@ Prise en main pas à pas. Ce texte est aussi affiché dans l'appli : bouton « A
   2. activer « Épinglage d'application » et « Demander le code avant de retirer l'épinglage » (Paramètres › Sécurité ; le chemin varie selon la marque).
 - **Lancer** : « Donner aux enfants », puis confirmer la fenêtre d'Android. La première fois, Foteli demande si la tablette doit être verrouillée. Les boutons Accueil et Applis récentes sont bloqués.
 - **Quitter** : espace enseignant (geste caché + PIN), puis « Déverrouiller ».
-- **Sans verrouillage** : Réglages › Mode classe › désactiver l'interrupteur de « Donner aux enfants ».
-- **Option** : écran toujours allumé pendant le mode classe (Réglages).
+- **Sans verrouillage** : Réglages › Pendant la classe › désactiver « Verrouiller la tablette ».
+- **Option** : écran toujours allumé pendant le mode classe (Réglages › Pendant la classe).
 
 ## 7. Les photos : suivi et tri
 - **Tableau** : les élèves en lignes, les ateliers montrés en colonnes. « ✓ Voir la photo » ouvre la photo ; sinon, l'atelier est « à faire ». La case « Reste à faire » ne garde que les élèves qui n'ont pas tout fait.
 - **Par atelier** : « 5/12 élèves sont passés », avec les filtres « Pas encore passés » et « Déjà passés ».
 - **Par élève** : ses photos rangées par atelier, avec la date.
-- **Périodes P1 à P5** : chaque photo est rangée dans la période en cours. Le menu « Toute l'année » (ou Période 1 à 5) filtre le suivi, les ateliers et les élèves. La période se déduit du mois (sept-oct P1, nov-déc P2, janv-févr P3, mars-avr P4, mai-juin P5) ; Réglages › « Période en cours » permet de la choisir si vos vacances tombent autrement.
+- **Périodes P1 à P5** : chaque photo est rangée dans la période en cours. Le menu « Toute l'année » (ou Période 1 à 5) filtre le suivi, les ateliers et les élèves. La période se déduit du mois (sept-oct P1, nov-déc P2, janv-févr P3, mars-avr P4, mai-juin P5) ; Réglages › Ma classe permet de la choisir si vos vacances tombent autrement.
 - **Photo en grand** : élève, atelier, date et heure, compétences au moment de la photo. « Supprimer cette photo » se trouve dans la zone rouge.
 
 ## 8. Sauvegarder et restaurer
 - **Première fois** : Réglages › Sauvegarde, choisir le **mot de passe de sauvegarde** (8 caractères minimum). Notez-le à côté du code de secours : sans lui, les sauvegardes sont illisibles.
 - **Sauvegarder** : « Sauvegarder ma classe », puis choisir l'emplacement (clé USB, dossier de la tablette). Le fichier `.foteli` est chiffré et ne s'ouvre que dans Foteli.
 - **Rappel** : une ligne s'affiche en haut de l'onglet Élèves après 14 jours sans sauvegarde. Foteli ne sauvegarde jamais tout seul.
-- **Restaurer** : Réglages › « Restaurer une sauvegarde », ou depuis l'écran de bienvenue d'une nouvelle tablette. Il faut le mot de passe, puis une confirmation, et tout est remplacé. Le PIN n'est jamais dans la sauvegarde.
+- **Restaurer** : Réglages › Sauvegarde › « Restaurer », ou depuis l'écran de bienvenue d'une nouvelle tablette. Il faut le mot de passe, puis une confirmation, et tout est remplacé. Le PIN n'est jamais dans la sauvegarde.
 
 ## 9. Confidentialité et fin d'année
 - **Réglages › Confidentialité** : ce qui est stocké, où, combien de temps, qui contacter.
 - **Photos de plus d'un an** : un rappel s'affiche, avec un bouton pour les effacer.
-- **Fin d'année** (juin à août) : un rappel propose de sauvegarder, puis de tout effacer (Réglages › zone rouge › « Tout effacer », taper EFFACER puis le PIN).
+- **Fin d'année** (juin à août) : un rappel propose de sauvegarder, puis de tout effacer (Réglages › « Tout effacer », taper EFFACER puis le PIN).
 - **Démarches RGPD** : voir l'[analyse de conformité](rgpd/analyse-conformite.md) du projet.
 
 ## 10. Problèmes fréquents

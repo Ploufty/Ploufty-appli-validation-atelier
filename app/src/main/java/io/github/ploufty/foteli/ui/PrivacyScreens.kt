@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.ploufty.foteli.data.Trace
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
 
@@ -31,12 +32,15 @@ private val KEEP_MS = TimeUnit.DAYS.toMillis(365)
 /** Juin, juillet, août : fin d'année scolaire. */
 private fun endOfSchoolYear() = Calendar.getInstance().get(Calendar.MONTH) in Calendar.JUNE..Calendar.AUGUST
 
+/** Photos à proposer à l'effacement. */
+internal fun oldPhotos(traces: List<Trace>) = traces.count { it.takenAt < System.currentTimeMillis() - KEEP_MS }
+
 /** Rappel de conservation dans l'espace enseignant : photos de plus d'un an, ou fin d'année scolaire. */
 @Composable
 fun RetentionReminder(vm: AppViewModel) {
     val traces by vm.traces.collectAsStateWithLifecycle()
     var dismissed by rememberSaveable { mutableStateOf(false) }
-    val old = traces.count { it.takenAt < System.currentTimeMillis() - KEEP_MS }
+    val old = oldPhotos(traces)
     if (dismissed || traces.isEmpty() || (old == 0 && !endOfSchoolYear())) return
     Row(
         Modifier
@@ -54,36 +58,33 @@ fun RetentionReminder(vm: AppViewModel) {
             fontSize = 15.sp,
             modifier = Modifier.weight(1f),
         )
-        SecondaryButton("Voir", { vm.go(Screen.Teacher(TeacherTab.SETTINGS)) })
+        SecondaryButton("Voir", { vm.openSettings(if (old > 0) SettingsSection.PRIVACY else SettingsSection.ERASE) })
         SecondaryButton("Plus tard", { dismissed = true })
     }
 }
 
 /** Réglages › Confidentialité : ce qui est stocké, où, combien de temps, et l'effacement des anciennes photos. */
 @Composable
-fun PrivacyPanel(vm: AppViewModel) {
+internal fun PrivacySettings(vm: AppViewModel) {
     val traces by vm.traces.collectAsStateWithLifecycle()
     val cutoff = System.currentTimeMillis() - KEEP_MS
     val old = traces.count { it.takenAt < cutoff }
-    WhitePanel {
-        Text("Confidentialité", color = Navy, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Hint("• Enregistré : prénom, avatar ou photo de l’élève (facultative), photos des réalisations, date, compétences.")
-            Hint("• Où : sur cette tablette, et dans les sauvegardes que vous créez. Foteli n’a pas accès à Internet ; rien n’est envoyé ni publié.")
-            Hint("• Combien de temps : l’année scolaire. Effacez la classe en fin d’année (zone rouge ci-dessous).")
-            Hint("• Familles : elles peuvent demander à voir ou à faire effacer les photos de leur enfant (onglet Photos › Par élève).")
-            Hint("• Responsable : l’IA-DASEN ; contact : le délégué à la protection des données de l’académie.")
-        }
-        if (old > 0) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("${photos(old)} de plus d’un an.", color = Navy, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                DangerButton("Effacer ces photos", { vm.deleteTracesBefore(cutoff) }, enabled = true)
-            }
-        } else {
-            Hint("Aucune photo de plus d’un an.")
-        }
-        LegalNotice()
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Hint("• Enregistré : prénom, avatar ou photo de l’élève (facultative), photos des réalisations, date, compétences.")
+        Hint("• Où : sur cette tablette, et dans les sauvegardes que vous créez. Foteli n’a pas accès à Internet ; rien n’est envoyé ni publié.")
+        Hint("• Combien de temps : l’année scolaire. Effacez la classe en fin d’année (« Tout effacer », en bas du sommaire).")
+        Hint("• Familles : elles peuvent demander à voir ou à faire effacer les photos de leur enfant (onglet Photos › Par élève).")
+        Hint("• Responsable : l’IA-DASEN ; contact : le délégué à la protection des données de l’académie.")
     }
+    if (old > 0) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("${photos(old)} de plus d’un an.", color = Navy, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            DangerButton("Effacer ces photos", { vm.deleteTracesBefore(cutoff) }, enabled = true)
+        }
+    } else {
+        Hint("Aucune photo de plus d’un an.")
+    }
+    LegalNotice()
 }
 
 /** Mentions légales (docs/mentions-legales.md, embarqué à la compilation), dépliées sur place. « ## » = rubrique, « - » = point. */
