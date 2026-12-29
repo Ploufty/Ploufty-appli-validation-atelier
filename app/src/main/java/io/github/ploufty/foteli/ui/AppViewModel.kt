@@ -379,6 +379,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         pendingLeave = null
     }
 
+    /** Rubrique ouverte dans les Réglages (null : la première, ou le sommaire sur petit écran). */
+    var settingsSection by mutableStateOf<SettingsSection?>(null)
+        private set
+
+    fun openSettings(section: SettingsSection?) {
+        settingsSection = section
+        leave(Screen.Teacher(TeacherTab.SETTINGS))
+    }
+
     private val scrolls = mutableMapOf<Screen, ScrollState>()
 
     /** Position de défilement des onglets et des listes de photos, retrouvée au retour (null : toujours en haut, comme Réglages). */
@@ -723,7 +732,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         competencies = competencies,
                         frontCamera = frontCamera,
                         active = existing.active || activate,
-                        // « Enregistrer et activer » sur un atelier archivé le ressort des archives.
+                        // « Enregistrer et montrer aux enfants » sur un atelier archivé le ressort des archives.
                         archived = existing.archived && !activate,
                     ),
                 )
@@ -887,6 +896,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     "pin" -> Screen.PinEntry
                     "wiki" -> Screen.Help
                     "settings" -> Screen.Teacher(TeacherTab.SETTINGS)
+                    "settings-classroom" -> {
+                        settingsSection = SettingsSection.CLASSROOM
+                        Screen.Teacher(TeacherTab.SETTINGS)
+                    }
                     else -> Screen.Home
                 },
             )

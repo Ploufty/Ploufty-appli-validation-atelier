@@ -32,15 +32,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,19 +56,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.ploufty.foteli.data.ImageKeys
-import io.github.ploufty.foteli.data.Periods
-import io.github.ploufty.foteli.data.Settings
 import io.github.ploufty.foteli.data.Student
 import io.github.ploufty.foteli.data.StudentLook
 import io.github.ploufty.foteli.data.Trace
-import kotlinx.coroutines.launch
 
 /** Cadre de l'espace enseignant : trois onglets, Réglages et Aide en retrait, et « Donner aux enfants ». */
 @Composable
@@ -131,7 +123,7 @@ private fun TeacherBar(tab: TeacherTab?, vm: AppViewModel) {
         TabButton("Photos", FoteliIcons.Camera.takeIf { wide }, tab == TeacherTab.PHOTOS) { vm.leave(Screen.Teacher(TeacherTab.PHOTOS)) }
         Spacer(Modifier.weight(1f))
         if (classMode.active) SmallTab("Déverrouiller", FoteliIcons.Unlock, selected = false, onClick = classMode.stop)
-        SmallTab("Réglages", FoteliIcons.Settings, tab == TeacherTab.SETTINGS) { vm.leave(Screen.Teacher(TeacherTab.SETTINGS)) }
+        SmallTab("Réglages", FoteliIcons.Settings, tab == TeacherTab.SETTINGS) { vm.openSettings(null) }
         SmallTab("Aide", FoteliIcons.Help, vm.screen == Screen.Help) { vm.leave(Screen.Help) }
         GiveButton(vm)
     }
@@ -163,14 +155,14 @@ private fun GiveButton(vm: AppViewModel) {
         Text("Donner aux enfants", color = Navy, fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 1)
     }
     if (asking) {
-        // Une seule fois : ensuite, le choix se change dans Réglages › Mode classe.
+        // Une seule fois : ensuite, le choix se change dans Réglages › Pendant la classe.
         AlertDialog(
             onDismissRequest = { asking = false },
             title = { Text("Verrouiller aussi la tablette ?") },
             text = {
                 Text(
                     "Verrouillée, la tablette empêche les enfants de sortir de Foteli. Android demande une confirmation. " +
-                        "Avant la première fois, un petit réglage est à faire : il est expliqué dans Réglages › Mode classe.",
+                        "Avant la première fois, un petit réglage est à faire : il est expliqué dans Réglages › Pendant la classe.",
                     fontSize = 16.sp,
                 )
             },
@@ -184,7 +176,7 @@ private fun GiveButton(vm: AppViewModel) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SecondaryButton("Voir le réglage", {
                         asking = false
-                        vm.leave(Screen.Teacher(TeacherTab.SETTINGS))
+                        vm.openSettings(SettingsSection.CLASSROOM)
                     })
                     SecondaryButton("Donner sans verrouiller", {
                         asking = false
@@ -493,126 +485,5 @@ fun BulkAddScreen(vm: AppViewModel) {
         )
         Hint("Chaque élève reçoit automatiquement un avatar différent. Vous pourrez ensuite le changer ou choisir le prénom en grand.")
         PrimaryButton(if (count > 1) "Ajouter ces $count élèves" else "Ajouter cet élève", { vm.addStudents(text) }, enabled = count > 0)
-    }
-}
-
-// ---------- Réglages ----------
-
-@Composable
-fun SettingsTab(settings: Settings?, students: List<Student>, workshopCount: Int, traces: List<Trace>, vm: AppViewModel) {
-    val scope = rememberCoroutineScope()
-    var className by remember { mutableStateOf(settings?.className.orEmpty()) }
-    LaunchedEffect(settings?.className) { className = settings?.className.orEmpty() }
-
-    Heading("Réglages")
-    BackupPanel(vm)
-    PrivacyPanel(vm)
-    ClassModePanel(vm)
-    RobotsPanel(students, vm)
-    WhitePanel {
-        PanelTitle("Nom de la classe")
-        Hint("En-tête des extractions de photos et nom des sauvegardes.")
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedTextField(value = className, onValueChange = { className = it }, singleLine = true, modifier = Modifier.width(420.dp))
-            SecondaryButton("Enregistrer", { vm.renameClass(className) })
-        }
-    }
-    WhitePanel {
-        val auto = settings?.period ?: 0
-        PanelTitle("Période en cours : P${Periods.current(auto)}")
-        Hint("Chaque photo est rangée dans une période (P1 à P5). En automatique, Foteli la déduit du mois ; choisissez-la si vos vacances tombent autrement.")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chip("Automatique", auto == 0) { vm.setPeriod(0) }
-            Periods.ALL.forEach { p -> Chip("P$p", auto == p) { vm.setPeriod(p) } }
-        }
-    }
-    WhitePanel {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                PanelTitle("Mode libre (Souvenirs)")
-                Hint("Ajoute une carte « Photo libre » pour les enfants : ils photographient ce qu’ils veulent, sans compétence. Pensez à le désactiver pendant les séances d’ateliers.")
-                Hint("Souvenirs déjà pris : ${photos(traces.count { it.workshopId == null })}.")
-            }
-            Switch(checked = settings?.freeMode == true, onCheckedChange = { vm.setFreeMode(it) })
-        }
-        if (settings?.freeMode == true) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Hint("Caméra :")
-                Chip("Arrière", settings?.freeModeFrontCamera != true) { vm.setFreeModeFrontCamera(false) }
-                Chip("Avant", settings?.freeModeFrontCamera == true) { vm.setFreeModeFrontCamera(true) }
-            }
-        }
-    }
-    WhitePanel {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                PanelTitle("Fermeture automatique de l’espace enseignant")
-                Hint("Retour à l’accueil des élèves après 5 minutes sans action.")
-            }
-            Switch(checked = settings?.autoCloseTeacher != false, onCheckedChange = { vm.setAutoClose(it) })
-        }
-    }
-
-    var word by remember { mutableStateOf("") }
-    var pin by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf<String?>(null) }
-    DangerZone {
-        Text(
-            "Tout effacer supprime toute la classe : ${plural(students.size, "élève")}, " +
-                "${plural(workshopCount, "atelier")} et ${photos(traces.size)}, " +
-                "avec les avatars ajoutés et le nom de la classe. Le code PIN et les réglages sont conservés. Rien ne pourra être récupéré sans sauvegarde.",
-            color = Navy,
-            fontSize = 16.sp,
-        )
-        Text(
-            "Vos fichiers de sauvegarde ne sont pas effacés : ils contiennent les photos des élèves. Supprimez vous-même ceux qui ne servent plus.",
-            color = Navy,
-            fontSize = 16.sp,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedTextField(value = word, onValueChange = { word = it }, label = { Text("Tapez EFFACER") }, singleLine = true, modifier = Modifier.width(240.dp))
-            OutlinedTextField(
-                value = pin,
-                onValueChange = { pin = it.filter(Char::isDigit).take(4) },
-                label = { Text("Code PIN") },
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                modifier = Modifier.width(180.dp),
-            )
-        }
-        if (error != null) Text(error!!, color = Red, fontWeight = FontWeight.Bold)
-        DangerButton("Tout effacer", {
-            scope.launch {
-                if (vm.checkPin(pin)) {
-                    word = ""
-                    pin = ""
-                    error = null
-                    vm.wipeClass()
-                } else {
-                    error = "Code PIN incorrect."
-                }
-            }
-        }, enabled = word.trim() == "EFFACER" && pin.length == 4)
-    }
-}
-
-/** Robots de la classe : les 32 intégrés, plus ceux que l'enseignant ajoute depuis les images de la tablette. */
-@Composable
-private fun RobotsPanel(students: List<Student>, vm: AppViewModel) {
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(50)) { vm.importRobots(it) }
-    WhitePanel {
-        PanelTitle("Avatars")
-        Hint("${Robots.COUNT} avatars intégrés + ${vm.customRobots.size} ajouté${if (vm.customRobots.size > 1) "s" else ""}. Conseil : images carrées en PNG, fond transparent, un avatar par image.")
-        PrimaryButton("+ Ajouter des avatars (images de la tablette)", {
-            picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-        })
-        val used = students.filter { it.look == StudentLook.ROBOT }.map { it.robot }.toSet()
-        CardGrid(vm.customRobots, 8, gap = 8.dp) { id, m ->
-            Column(m, horizontalAlignment = Alignment.CenterHorizontally) {
-                RobotAvatar(id, Modifier.fillMaxWidth().aspectRatio(1f))
-                if (id in used) Hint("donné") else SecondaryButton("Retirer", { vm.deleteRobot(id) })
-            }
-        }
     }
 }

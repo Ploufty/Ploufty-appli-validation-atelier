@@ -116,7 +116,7 @@ fun FoteliApp(vm: AppViewModel) {
                 is Screen.Bravo -> BravoScreen(s, students.firstOrNull { it.id == s.studentId }, vm)
                 Screen.PinEntry -> PinEntryScreen(settings, vm)
                 Screen.RescueEntry -> RescueEntryScreen(settings, vm)
-                is Screen.Teacher -> TeacherFrame(s.tab, vm) {
+                is Screen.Teacher -> TeacherFrame(s.tab, vm, scroll = s.tab != TeacherTab.SETTINGS) {
                     when (s.tab) {
                         TeacherTab.CLASS -> ClassTab(students, traces, vm)
                         TeacherTab.WORKSHOPS -> WorkshopsTab(workshops, templates, students, traces, freeMode, vm)
